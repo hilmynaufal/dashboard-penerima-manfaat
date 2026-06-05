@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard Monitoring Penerima Manfaat MBG oleh SPPG — Kabupaten Bandung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --green:#138a52; --green-d:#0b6b3a; --green-l:#e7f4ec;
+  --amber:#e0911f; --amber-l:#fcf2dd;
+  --blue:#2563c9; --blue-l:#e6eefb;
+  --violet:#7a52d6; --violet-l:#efe9fb;
+  --pink:#d63384; --pink-l:#fce4ef;
+  --ink:#15211b; --ink-2:#46544c; --ink-3:#7c8a82;
+  --bg:#f4f7f5; --card:#ffffff; --line:#e6ece8; --line-2:#eef2ef;
+  --shadow:0 1px 2px rgba(16,40,28,.04), 0 8px 24px -12px rgba(16,40,28,.14);
+  --shadow-lg:0 24px 60px -20px rgba(16,40,28,.28);
+  --radius:16px;
+  --font:'Plus Jakarta Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+body{font-size:14px;line-height:1.45}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+select,input{font-family:inherit;color:inherit}
+
+/* ---------- loading ---------- */
+.loading{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:var(--ink-3)}
+.spinner{width:42px;height:42px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--green);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;
+  gap:24px;padding:14px clamp(16px,4vw,40px)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.crest{width:44px;height:44px;flex:none;filter:drop-shadow(0 4px 8px rgba(11,107,58,.28))}
+.brand-kicker{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--green-d);margin-bottom:2px}
+.brand-txt h1{font-size:clamp(17px,2.4vw,22px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.brand-scope{display:inline-block;font-size:clamp(11px,1.2vw,13px);font-weight:700;letter-spacing:.01em;
+  background:var(--blue);color:#fff;border-radius:5px;padding:1px 8px;margin-left:6px;vertical-align:middle;
+  position:relative;top:-2px}
+
+.src-badge{display:flex;align-items:center;gap:11px;padding:8px 10px 8px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.src-dot{width:9px;height:9px;border-radius:50%;flex:none;position:relative}
+.src-live .src-dot{background:var(--green)}
+.src-live .src-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--green);opacity:.5;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.7);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+.src-fallback .src-dot{background:var(--amber)}
+.src-text{display:flex;flex-direction:column;line-height:1.25}
+.src-text strong{font-size:12.5px;font-weight:700}
+.src-text span{font-size:11px;color:var(--ink-3);max-width:230px}
+.src-retry{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2);background:var(--bg);transition:.15s}
+.src-retry:hover{background:var(--green-l);color:var(--green-d)}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1320px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 60px;display:flex;flex-direction:column;gap:22px}
+
+/* ---------- metrics strip ---------- */
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.metric{padding:20px 22px 22px;border-left:1px solid var(--line-2);display:flex;flex-direction:column;
+  animation:rise .5s cubic-bezier(.4,0,.2,1) backwards;position:relative;overflow:hidden}
+.metric:first-child{border-left:none}
+.metric-bg-icon{position:absolute;right:-12px;bottom:-14px;opacity:.065;color:var(--ink-3);pointer-events:none;transition:opacity .4s ease}
+.metric--blue .metric-bg-icon{color:var(--blue);opacity:.09}
+.metric--pink .metric-bg-icon{color:var(--pink);opacity:.09}
+.metric--green .metric-bg-icon{color:var(--green);opacity:.1}
+.metric:hover .metric-bg-icon{opacity:.16}
+.metric--green{background:linear-gradient(145deg,#fff 52%,oklch(97% 0.018 150))}
+.metric--blue{background:linear-gradient(145deg,#fff 52%,oklch(97.5% 0.018 250))}
+.metric--pink{background:linear-gradient(145deg,#fff 52%,oklch(97.5% 0.018 330))}
+.metric-top{display:flex;align-items:center;gap:8px;min-height:30px;color:var(--ink-3)}
+.metric-ic-wrap{width:28px;height:28px;border-radius:8px;background:var(--line-2);display:grid;place-items:center;flex:none;stroke-width:1.6;transition:background .2s}
+.metric--green .metric-ic-wrap{background:var(--green-l);color:var(--green-d)}
+.metric--blue .metric-ic-wrap{background:var(--blue-l);color:var(--blue)}
+.metric--pink .metric-ic-wrap{background:var(--pink-l);color:var(--pink)}
+.metric-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.045em;line-height:1.3}
+.metric-num{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink);margin-top:10px}
+.metric--green .metric-num{color:var(--green-d)}
+.metric--blue .metric-num{color:var(--blue)}
+.metric--pink .metric-num{color:var(--pink)}
+.metric-foot{font-size:11.5px;color:var(--ink-2);line-height:1.4;margin-top:auto;padding-top:10px}
+@keyframes rise{from{transform:translateY(12px)}}
+.metric:nth-child(2){animation-delay:.05s}.metric:nth-child(3){animation-delay:.1s}
+.metric:nth-child(4){animation-delay:.15s}.metric:nth-child(5){animation-delay:.2s}
+
+/* ---------- panels ---------- */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 18px 0}
+.panel-head h3{font-size:14px;font-weight:700;letter-spacing:-.005em}
+.panel-head p{font-size:12px;color:var(--ink-3);margin-top:2px}
+.panel-body{padding:16px 18px 18px}
+
+/* board */
+.board{display:grid;grid-template-columns:1fr 1.4fr;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.board-col{padding:18px 20px 20px;border-left:1px solid var(--line-2);display:flex;flex-direction:column}
+.board-col:first-child{border-left:none}
+.board-head h3{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.045em;color:var(--ink-2)}
+.board-head p{font-size:11.5px;color:var(--ink-3);margin-top:4px;line-height:1.4}
+.board-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:14px}
+
+/* kecamatan panel */
+.kec-grid .barlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 24px}
+
+/* donut */
+.donut-block{display:flex;align-items:center;gap:18px}
+.donut-wrap{position:relative;flex:none}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-center-val{font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--green-d)}
+.donut-center-sub{font-size:10.5px;color:var(--ink-3);font-weight:600}
+.legend{display:flex;flex-direction:column;gap:14px;flex:1}
+.leg-item{display:flex;align-items:center;gap:10px}
+.leg-dot{width:12px;height:12px;border-radius:4px;flex:none}
+.leg-item strong{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.leg-item span{font-size:12px;color:var(--ink-3)}
+
+/* bar list */
+.barlist{display:flex;flex-direction:column;gap:7px}
+.barrow{display:grid;grid-template-columns:100px 1fr 48px;align-items:center;gap:10px;width:100%;text-align:left;padding:3px 4px;border-radius:8px;transition:.12s}
+.barrow--click:hover{background:var(--green-l)}
+.barrow--active{background:var(--green-l);box-shadow:inset 0 0 0 1px var(--green)}
+.barrow-label{font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barrow-track{height:9px;border-radius:5px;background:var(--line-2);overflow:hidden}
+.barrow-fill{height:100%;border-radius:5px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.barrow-val{font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.barlist-empty{color:var(--ink-3);font-size:13px;padding:20px 0;text-align:center}
+
+/* stacked bars */
+.stacked-h{display:flex;flex-direction:column;gap:9px;width:100%}
+.stacked-h-row{display:grid;grid-template-columns:140px 1fr 52px;align-items:center;gap:10px}
+.stacked-h-label{font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stacked-h-track{height:14px;border-radius:7px;background:var(--line-2);overflow:hidden;display:flex}
+.stacked-seg{height:100%;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.stacked-seg.laki{background:var(--blue)}
+.stacked-seg.perempuan{background:var(--pink)}
+.stacked-h-total{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.stacked-legend{display:flex;gap:16px;justify-content:flex-start;margin-top:10px;font-size:11.5px;color:var(--ink-2)}
+.stacked-legend .dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.dot.laki{background:var(--blue)}.dot.perempuan{background:var(--pink)}
+
+/* ---------- filters ---------- */
+.filters{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px}
+.filters-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.filters-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink-2)}
+.filters-title svg{color:var(--green)}
+.reset-btn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--amber);padding:5px 10px;border-radius:8px;background:var(--amber-l);transition:.12s}
+.reset-btn:hover{filter:brightness(.97)}
+.filters-grid{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:12px}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fld-lab{font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em}
+.fld-sel{position:relative}
+.fld-sel select,.fld-search,.fld-date{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px;font-weight:500}
+.fld-sel select{padding:0 32px 0 12px;appearance:none;-webkit-appearance:none;cursor:pointer;color:var(--ink)}
+.fld-sel select:focus{outline:none;border-color:var(--green);background:var(--card)}
+.fld-caret{position:absolute;right:11px;top:50%;transform:translateY(-50%) rotate(90deg);color:var(--ink-3);pointer-events:none}
+.fld-search{display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--ink-3)}
+.fld-search input{flex:1;border:none;background:none;font-size:13px;font-weight:500;height:100%;outline:none}
+.fld-search:focus-within{border-color:var(--green);background:var(--card)}
+.fld-clear{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--ink-3)}
+.fld-clear:hover{background:var(--line)}
+.fld-date{display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--ink-3);font-size:11px}
+.fld-date input{border:none;background:none;flex:1;min-width:0;font-size:12px;font-weight:500;height:100%;outline:none;color:var(--ink)}
+
+/* ---------- table ---------- */
+.export-btn{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--green-d);background:var(--green-l);padding:8px 13px;border-radius:9px;transition:.12s}
+.export-btn:hover{background:#d8eede}
+.table-scroll{overflow-x:auto;margin-top:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl thead th{position:sticky;top:0;background:var(--bg);text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-3);padding:10px 14px;cursor:pointer;white-space:nowrap;user-select:none;border-bottom:1px solid var(--line)}
+.tbl thead th:hover{color:var(--green-d)}
+.th-inner{display:inline-flex;align-items:center;gap:5px}
+.th-sort{display:inline-flex;color:var(--line);font-size:9px}.th-sort.on{color:var(--green)}
+.c-num{text-align:right}.tbl thead .c-num .th-inner{flex-direction:row-reverse}
+.tbl tbody td{padding:12px 14px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+.tbl tbody tr{cursor:pointer;transition:background .12s}
+.tbl tbody tr:hover{background:var(--green-l)}
+.c-date{color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cell-name{font-weight:700;color:var(--ink)}
+.cell-sub{font-size:11.5px;color:var(--ink-3);margin-top:1px}
+.c-num{font-variant-numeric:tabular-nums;font-weight:600}
+.c-kec{color:var(--ink-2)}
+.chip-jenis{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;background:var(--line-2);color:var(--ink-2);letter-spacing:.02em}
+.chip-neg{background:var(--blue-l);color:var(--blue)}
+.chip-swasta{background:var(--violet-l);color:var(--violet)}
+.c-act{width:34px;text-align:center;color:var(--ink-3)}
+.tbl tbody tr:hover .c-act{color:var(--green)}
+.tbl-empty td{text-align:center;color:var(--ink-3);padding:36px}
+
+/* pager */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;margin-top:4px;border-top:1px solid var(--line-2);flex-wrap:wrap}
+.pager-info label{font-size:12.5px;color:var(--ink-3);display:flex;align-items:center;gap:8px}
+.pager-info select{height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);font-size:12.5px;font-weight:600;cursor:pointer}
+.pager-ctrl{display:flex;align-items:center;gap:12px}
+.pager-ctrl button{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-2);padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);transition:.12s}
+.pager-ctrl button:hover:not(:disabled){border-color:var(--green);color:var(--green-d);background:var(--green-l)}
+.pager-ctrl button:disabled{opacity:.4;cursor:not-allowed}
+.pager-pos{font-size:12.5px;color:var(--ink-3)}.pager-pos strong{color:var(--ink)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3);padding:0 4px}
+
+/* ---------- drawer ---------- */
+.drawer-scrim{position:fixed;inset:0;z-index:50;background:rgba(16,30,22,.4);backdrop-filter:blur(2px);display:flex;justify-content:flex-end;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.drawer{width:min(440px,94vw);background:var(--card);height:100%;overflow-y:auto;box-shadow:var(--shadow-lg);animation:slide .3s cubic-bezier(.4,0,.2,1);padding:0 0 28px}
+@keyframes slide{from{transform:translateX(40px);opacity:.4}}
+.dr-head{position:sticky;top:0;border-bottom:1px solid var(--line);z-index:1;overflow:hidden;background:linear-gradient(135deg,oklch(96% 0.018 250) 0%,var(--card) 70%)}
+.dr-head-inner{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 22px 16px;position:relative;z-index:1}
+.dr-hero-bg{position:absolute;right:-20px;top:-20px;opacity:.055;pointer-events:none;color:var(--ink)}
+.dr-head h2{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:9px 0 2px;line-height:1.2}
+.dr-head p{font-size:12px;color:var(--ink-3);font-weight:600}
+.dr-close{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;color:var(--ink-2);background:rgba(255,255,255,.7);transition:.12s}
+.dr-close:hover{background:var(--line)}
+.dr-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 22px}
+.dr-metric{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 12px 12px;text-align:center}
+.dr-metric-icon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;margin:0 auto 8px}
+.dr-metric-icon--green{background:var(--green-l);color:var(--green-d)}
+.dr-metric-icon--blue{background:var(--blue-l);color:var(--blue)}
+.dr-metric-icon--pink{background:var(--pink-l);color:var(--pink)}
+.dr-metric span{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.dr-metric label{font-size:10px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin-top:3px;display:block}
+.dr-section{margin-top:20px;padding:0 22px}
+.dr-section h4{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin-bottom:10px;display:flex;align-items:center;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.dr-section h4 svg{color:var(--green-d);flex:none}
+.dr-row{display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:13px}
+.dr-k{flex:none;width:130px;color:var(--ink-3);font-weight:500}
+.dr-v{flex:1;font-weight:600;color:var(--ink);word-break:break-word}
+.dr-maplink{display:inline-flex;align-items:center;gap:7px;margin:18px 22px 0;font-size:13px;font-weight:600;color:var(--green-d);background:var(--green-l);padding:10px 16px;border-radius:10px;text-decoration:none;transition:.12s}
+.dr-maplink:hover{background:#d8eede}
+
+/* ---------- responsive ---------- */
+@media(max-width:1180px){
+  .metrics{grid-template-columns:repeat(3,1fr)}
+  .metric:nth-child(4),.metric:nth-child(5){border-top:1px solid var(--line-2)}
+  .metric:nth-child(4){border-left:none}
+  .filters-grid{grid-template-columns:1fr 1fr 1fr}
+  .kec-grid .barlist{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+}
+@media(max-width:780px){
+  .topbar{flex-direction:column;align-items:flex-start;gap:12px}
+  .metrics{grid-template-columns:1fr 1fr}
+  .metric{border-top:1px solid var(--line-2)}
+  .metric:nth-child(-n+2){border-top:none}
+  .metric:nth-child(odd){border-left:none}
+  .board{grid-template-columns:1fr}
+  .board-col{border-left:none;border-top:1px solid var(--line-2)}
+  .board-col:first-child{border-top:none}
+  .filters-grid{grid-template-columns:1fr 1fr}
+  .fld--search{grid-column:1/-1}
+  .kec-grid .barlist{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+}
+@media(max-width:520px){
+  .metrics{grid-template-columns:1fr}
+  .metric{border-left:none}
+  .filters-grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- Dependencies -->
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+<!-- Data layer -->
+<script>
+(function () {
+  "use strict";
+
+  const API_URL = "https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-sppg";
+  const TIMEOUT_MS = 5 * 60 * 1000; // 5 menit
+
+  /* ---- fallback sample data ---- */
+  const KECAMATAN = ["PANGALENGAN","BANJARAN","SOREANG","CIWIDEY","PASIRJAMBU","CIMAUNG","ARJASARI","CANGKUANG","BALEENDAH","BOJONGSOANG","MARGAASIH","MARGAHAYU","KATAPANG","KUTAWARINGIN","RANCAEKEK","CICALENGKA","NAGREG","CIKANCUNG","CILEUNYI","MAJALAYA","CIPARAY","PACET","KERTASARI","SOLOKANJERUK","IBUN","PASEH","RANCABALI"];
+
+  const SPPG_LIST = [
+    "SPPG Bandung Pacet Maruyung","SPPG Bandung Majalaya Bojong","SPPG Bandung Margahayu Tengah",
+    "SPPG Bandung Banjaran Ciapus","SPPG Bandung Soreang Cingcin","SPPG Bandung Cicalengka",
+    "SPPG Bandung Rancaekek","SPPG Bandung Ciparay","SPPG Bandung Baleendah",
+    "SPPG Bandung Katapang","SPPG Bandung Pangalengan Pulosari","SPPG Bandung Kertasari",
+  ];
+
+  const JENIS_LIST = [
+    { nama: "Pendidikan Anak Usia Dini", w: 18 },
+    { nama: "Taman Kanak-Kanak", w: 10 },
+    { nama: "Sekolah Dasar (Kelas 1–3)", w: 20 },
+    { nama: "Sekolah Dasar (Kelas 4–6)", w: 12 },
+    { nama: "Sekolah Menengah Pertama", w: 10 },
+    { nama: "Ibu Hamil", w: 10 },
+    { nama: "Bawah Lima Tahun", w: 12 },
+    { nama: "Ibu Menyusui", w: 8 },
+  ];
+
+  const JABATAN = ["Kepala SPPG","KA SPPG","Staf SPPG","Koordinator","Admin SPPG"];
+  const FIRST = ["Mahendra","Muhammad","Harry","Dewi","Siti","Asep","Rina","Agus","Endang","Yani","Imas","Dede","Cucu","Tatang","Lilis"];
+  const LAST = ["Pebrianto","Wildan","Ramadhan","Suryana","Mulyani","Setiawan","Hidayat","Gunawan","Permana","Maelani","Sopiah","Ramdani"];
+  const NAMA_PREFIX = { "Pendidikan Anak Usia Dini":["POS PAUD","PAUD","KOBER"],"Taman Kanak-Kanak":["TK","RA"],"Sekolah Dasar (Kelas 1–3)":["SDN","SD"],"Sekolah Dasar (Kelas 4–6)":["SDN","MI"],"Sekolah Menengah Pertama":["SMPN","SMP","MTs"],"Ibu Hamil":["POSYANDU","PUSKESMAS"],"Bawah Lima Tahun":["POSYANDU","POSIANDU"],"Ibu Menyusui":["POSYANDU","PUSKESMAS"] };
+  const NAMA_TOKEN = ["MELATI","AL IKHLAS","HARAPAN","MEKAR","CEMPAKA","PERTIWI","MANDIRI","BAITURRAHMAN","PELITA","KARTINI"];
+
+  function mulberry32(a) { return function(){a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;}; }
+  function wpick(rng,arr){const tot=arr.reduce((s,x)=>s+(x.w||1),0);let r=rng()*tot;for(const x of arr){if((r-=(x.w||1))<=0)return x;}return arr[arr.length-1];}
+  function pick(rng,arr){return arr[Math.floor(rng()*arr.length)];}
+  function ri(rng,[lo,hi]){return Math.floor(lo+rng()*(hi-lo+1));}
+  function pad(n){return String(n).padStart(2,"0");}
+
+  function genFallback(n) {
+    const rng = mulberry32(20260124);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const jenis = wpick(rng, JENIS_LIST);
+      const kec = pick(rng, KECAMATAN);
+      const sppg = pick(rng, SPPG_LIST);
+      const laki = ri(rng, [0, 60]);
+      const perempuan = ri(rng, [0, 60]);
+      const month = pick(rng, [1,1,2,3,4,5]);
+      const day = ri(rng, [1, 28]);
+      const prefixes = NAMA_PREFIX[jenis.nama] || ["UNIT"];
+      const nama = pick(rng, prefixes) + " " + pick(rng, NAMA_TOKEN) + (rng()<0.3?" "+ri(rng,[1,9]):"");
+      out.push({
+        id: 170000 + i,
+        created_at: `2026-0${month}-${pad(day)} ${pad(ri(rng,[7,20]))}:${pad(ri(rng,[0,59]))}:00`,
+        tanggal_laporan: `${pad(day)}/0${month}/2026`,
+        nama_pelapor: `${pick(rng,FIRST)} ${pick(rng,LAST)}`,
+        no_hp: "8" + ri(rng,[1000000000,1999999999]),
+        jabatan: pick(rng, JABATAN),
+        jenis: jenis.nama,
+        kepemilikan: rng() < 0.6 ? "Negeri" : "Swasta",
+        kode: String(ri(rng,[10000000,69999999])),
+        nama,
+        alamat: `Jl. ${pick(rng,NAMA_TOKEN)} No.${ri(rng,[1,99])}, ${kec.charAt(0)+kec.slice(1).toLowerCase()}`,
+        kode_pos: String(ri(rng,[40200,40399])),
+        kecamatan: kec,
+        desa: kec.charAt(0)+kec.slice(1).toLowerCase()+(rng()<0.5?" Wetan":" Kulon"),
+        nama_sppg: sppg,
+        laki,
+        perempuan,
+        total: laki + perempuan,
+        koordinat: (-7-rng()*0.4).toFixed(6)+","+(107.4+rng()*0.4).toFixed(6),
+        keterangan: "",
+        foto: null,
+      });
+    }
+    return out;
+  }
+
+  /* Konversi "dd/mm/yyyy" → "yyyy-mm-dd" untuk sorting */
+  function parseTanggal(s) {
+    if (!s) return "";
+    const parts = String(s).split("/");
+    if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    return s;
+  }
+
+  function toNum(v) { const n = typeof v === "number" ? v : parseInt(String(v||0).replace(/[^\d]/g,""),10); return isNaN(n)?0:n; }
+
+  function normalize(rec) {
+    const d = rec.detail || rec;
+    const laki = toNum(d.jumlah_lakilaki);
+    const perempuan = toNum(d.jumlah_perempuan);
+    return {
+      id: rec.id,
+      created_at: rec.created_at || "",
+      tanggal_laporan: d.tanggal_laporan || "",
+      tanggal_sort: parseTanggal(d.tanggal_laporan),
+      nama_pelapor: d.nama_pelapor || "—",
+      no_hp: String(d.no_hp_whatsapp_aktif || "—"),
+      jabatan: d.jabatan || "—",
+      jenis: d.jenis_kelompok_penerima_manfaat || "Lainnya",
+      kepemilikan: d.jenis_kepemilikan || "—",
+      kode: String(d.kode_kelompok_penerima_manfaat || "—"),
+      nama: d.nama_kelompok_penerima_manfaat || "—",
+      alamat: d.alamat_lengkap || "—",
+      kode_pos: String(d.kode_pos || "—"),
+      kecamatan: (d.kecamatan || "—").toUpperCase().trim(),
+      desa: d.desa || "—",
+      nama_sppg: d.nama_sppg || "—",
+      laki,
+      perempuan,
+      total: laki + perempuan,
+      koordinat: d.lokasi_koordinat || "",
+      keterangan: d.keterangan || "",
+      foto: d.foto_tampak_depan || null,
+    };
+  }
+
+  const JENIS_SHORT = {
+    "Pendidikan Anak Usia Dini":"PAUD","Taman Kanak-Kanak":"TK",
+    "Sekolah Dasar (Kelas 1–3)":"SD 1-3","Sekolah Dasar (Kelas 4–6)":"SD 4-6",
+    "Sekolah Menengah Pertama":"SMP","Sekolah Menengah Atas":"SMA",
+    "Sekolah Menengah Kejuruan":"SMK","Ibu Hamil":"Bumil",
+    "Bawah Lima Tahun":"Balita","Ibu Menyusui":"Busui",
+  };
+  function shortJenis(j) { return JENIS_SHORT[j] || j; }
+
+  async function load() {
+    const fallback = genFallback(150);
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+      const res = await fetch(API_URL, { signal: ctrl.signal, headers: { Accept: "application/json" } });
+      clearTimeout(t);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const json = await res.json();
+      const arr = Array.isArray(json.data) ? json.data : [];
+      if (!arr.length) throw new Error("empty");
+      return { rows: arr.map(normalize), source: "live", total: json.total || arr.length, meta: { title: json.title, description: json.description } };
+    } catch (err) {
+      return { rows: fallback, source: "fallback", total: fallback.length, error: String(err&&err.message||err), meta: { title: "Survey Penerima Manfaat MBG oleh SPPG", description: "Data representatif sementara." } };
+    }
+  }
+
+  window.SPPGData = { load, shortJenis, API_URL };
+})();
+</script>
+
+<!-- App -->
+<script type="text/babel">
+const { useState, useEffect, useMemo } = React;
+const fmtN = (n) => (n || 0).toLocaleString("id-ID");
+const SJ = window.SPPGData.shortJenis;
+
+const Icon = {
+  doc:      <path d="M6 2h7l5 5v15H6z M13 2v5h5" />,
+  users:    <g><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2A3.2 3.2 0 0 1 16 14M21 20c0-2.6-1.6-4.9-3.9-5.7"/></g>,
+  male:     <g><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></g>,
+  female:   <g><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/><path d="M18 14l3-3m0 0l-3-3m3 3H13"/></g>,
+  pin:      <g><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></g>,
+  truck:    <g><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></g>,
+  search:   <g><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></g>,
+  x:        <path d="M6 6l12 12M18 6L6 18" />,
+  chevron:  <path d="M9 6l6 6-6 6" />,
+  sort:     <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />,
+  download: <g><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></g>,
+  refresh:  <g><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 4v5h-5"/></g>,
+  filter:   <path d="M3 5h18l-7 8v6l-4-2v-4z" />,
+  building: <g><path d="M3 21h18M9 21V7l6-4v18M3 21V11l6-4"/></g>,
+};
+function Svg({ d, sw = 1.7, ...p }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" {...p}>{d}</svg>;
+}
+
+function Crest() {
+  return (
+    <div className="crest">
+      <img src="https://aplikasi.bandungkab.go.id/frontend/assets/images/new/logo-bedas.png" alt="Logo BEDAS" width="44" height="44" style={{objectFit:"contain"}} />
+    </div>
+  );
+}
+
+function SourceBadge({ source, error, onRetry }) {
+  const live = source === "live";
+  return (
+    <div className={"src-badge " + (live ? "src-live" : "src-fallback")} title={error || ""}>
+      <span className="src-dot" />
+      <div className="src-text">
+        <strong>{live ? "Data Live" : "Data Contoh"}</strong>
+        <span>{live ? "Tersambung ke API bandungkab.go.id" : "API tidak terjangkau · menampilkan data representatif"}</span>
+      </div>
+      <button className="src-retry" onClick={onRetry} title="Muat ulang"><Svg d={Icon.refresh} width="15" height="15" /></button>
+    </div>
+  );
+}
+
+function Stat({ icon, label, value, sub, accent }) {
+  return (
+    <div className={"metric" + (accent ? " metric--" + accent : "")}>
+      <div className="metric-bg-icon"><Svg d={icon} width="90" height="90" /></div>
+      <div className="metric-top">
+        <div className="metric-ic-wrap"><Svg d={icon} width="15" height="15" /></div>
+        <span className="metric-label">{label}</span>
+      </div>
+      <div className="metric-num">{value}</div>
+      <div className="metric-foot">{sub}</div>
+    </div>
+  );
+}
+
+function Panel({ title, sub, right, children, className }) {
+  return (
+    <section className={"panel " + (className || "")}>
+      <header className="panel-head">
+        <div><h3>{title}</h3>{sub && <p>{sub}</p>}</div>
+        {right}
+      </header>
+      <div className="panel-body">{children}</div>
+    </section>
+  );
+}
+
+function BoardCol({ title, sub, children }) {
+  return (
+    <div className="board-col">
+      <div className="board-head"><h3>{title}</h3>{sub && <p>{sub}</p>}</div>
+      <div className="board-body">{children}</div>
+    </div>
+  );
+}
+
+function Select({ label, value, onChange, options, allLabel = "Semua" }) {
+  return (
+    <label className="fld">
+      <span className="fld-lab">{label}</span>
+      <div className="fld-sel">
+        <select value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{allLabel}</option>
+          {options.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+        </select>
+        <Svg d={Icon.chevron} width="15" height="15" className="fld-caret" />
+      </div>
+    </label>
+  );
+}
+
+/* Donut chart */
+function DonutChart({ data, size = 168, thickness = 26, centerLabel, centerSub }) {
+  const total = data.reduce((s, d) => s + d.value, 0) || 1;
+  const r = (size - thickness) / 2;
+  const c = size / 2;
+  const circ = 2 * Math.PI * r;
+  let offset = 0;
+  return (
+    <div className="donut-wrap">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={c} cy={c} r={r} fill="none" stroke="var(--line)" strokeWidth={thickness} />
+        {data.map((d, i) => {
+          const dash = (d.value / total) * circ;
+          const el = <circle key={i} cx={c} cy={c} r={r} fill="none" stroke={d.color} strokeWidth={thickness} strokeDasharray={`${dash} ${circ-dash}`} strokeDashoffset={-offset} transform={`rotate(-90 ${c} ${c})`} strokeLinecap="butt" style={{transition:"stroke-dasharray .7s cubic-bezier(.4,0,.2,1)"}} />;
+          offset += dash;
+          return el;
+        })}
+      </svg>
+      <div className="donut-center">
+        <div className="donut-center-val">{centerLabel}</div>
+        {centerSub && <div className="donut-center-sub">{centerSub}</div>}
+      </div>
+    </div>
+  );
+}
+
+/* Bar list */
+function BarList({ data, valueFmt, accent = "var(--green)", onPick, activeKey }) {
+  const m = Math.max(1, ...data.map(d => d.value));
+  return (
+    <div className="barlist">
+      {data.map((d, i) => {
+        const active = activeKey && activeKey === d.key;
+        return (
+          <button key={i} className={"barrow"+(onPick?" barrow--click":"")+(active?" barrow--active":"")} onClick={onPick?()=>onPick(d.key):undefined} type="button">
+            <div className="barrow-label" title={d.label}>{d.label}</div>
+            <div className="barrow-track"><div className="barrow-fill" style={{width:(d.value/m*100)+"%",background:d.color||accent}} /></div>
+            <div className="barrow-val">{valueFmt?valueFmt(d.value):d.value}</div>
+          </button>
+        );
+      })}
+      {!data.length && <div className="barlist-empty">Tidak ada data</div>}
+    </div>
+  );
+}
+
+/* Stacked bars for jenis (laki/perempuan) */
+function StackedBars({ data, fmt }) {
+  const max = Math.max(1, ...data.map(d => d.laki + d.perempuan));
+  return (
+    <div className="stacked-h">
+      {data.map((d, i) => {
+        const total = d.laki + d.perempuan;
+        return (
+          <div className="stacked-h-row" key={i}>
+            <div className="stacked-h-label" title={d.label}>{d.label}</div>
+            <div className="stacked-h-track">
+              <div className="stacked-seg laki" style={{width:(d.laki/max*100)+"%"}} title={`L: ${d.laki}`} />
+              <div className="stacked-seg perempuan" style={{width:(d.perempuan/max*100)+"%"}} title={`P: ${d.perempuan}`} />
+            </div>
+            <div className="stacked-h-total">{fmt?fmt(total):total}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ============================= MAIN ============================= */
+function Dashboard() {
+  const [state, setState] = useState({ status: "loading", rows: [], source: "", total: 0, meta: {} });
+  const [q, setQ] = useState("");
+  const [fKec, setFKec] = useState("");
+  const [fJenis, setFJenis] = useState("");
+  const [fSppg, setFSppg] = useState("");
+  const [dFrom, setDFrom] = useState("");
+  const [dTo, setDTo] = useState("");
+  const [sort, setSort] = useState({ key: "tanggal_sort", dir: "desc" });
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(12);
+  const [detail, setDetail] = useState(null);
+
+  const fetchData = () => {
+    setState(s => ({ ...s, status: "loading" }));
+    window.SPPGData.load().then(r =>
+      setState({ status: "ready", rows: r.rows, source: r.source, total: r.total, meta: r.meta || {}, error: r.error })
+    );
+  };
+  useEffect(fetchData, []);
+
+  const opts = useMemo(() => {
+    const rows = state.rows;
+    // Kecamatan & jenis dari semua data
+    const kec = [...new Set(rows.map(r => r.kecamatan))].sort();
+    const jenis = [...new Set(rows.map(r => r.jenis))].sort();
+    // SPPG hanya dari kecamatan yang dipilih (jika ada), selainnya semua
+    const sppgRows = fKec ? rows.filter(r => r.kecamatan === fKec) : rows;
+    const sppg = [...new Set(sppgRows.map(r => r.nama_sppg).filter(Boolean))].sort();
+    return {
+      kec: kec.map(v => ({ v, l: v.charAt(0)+v.slice(1).toLowerCase() })),
+      jenis: jenis.map(v => ({ v, l: v })),
+      sppg: sppg.map(v => ({ v, l: v })),
+    };
+  }, [state.rows, fKec]);
+
+  const filtered = useMemo(() => {
+    const qq = q.trim().toLowerCase();
+    return state.rows.filter(r => {
+      if (fKec && r.kecamatan !== fKec) return false;
+      if (fJenis && r.jenis !== fJenis) return false;
+      if (fSppg && r.nama_sppg !== fSppg) return false;
+      if (dFrom && r.tanggal_sort < dFrom) return false;
+      if (dTo && r.tanggal_sort > dTo) return false;
+      if (qq) {
+        const hay = (r.nama+" "+r.kecamatan+" "+r.desa+" "+r.nama_sppg+" "+r.nama_pelapor).toLowerCase();
+        if (!hay.includes(qq)) return false;
+      }
+      return true;
+    });
+  }, [state.rows, q, fKec, fJenis, fSppg, dFrom, dTo]);
+
+  const stats = useMemo(() => {
+    const total = filtered.length;
+    const laki = filtered.reduce((s,r) => s+r.laki, 0);
+    const perempuan = filtered.reduce((s,r) => s+r.perempuan, 0);
+    const penerima = laki + perempuan;
+    const kecCount = new Set(filtered.map(r => r.kecamatan)).size;
+    const sppgCount = new Set(filtered.map(r => r.nama_sppg)).size;
+    const pctL = penerima ? Math.round(laki/penerima*100) : 0;
+    return { total, laki, perempuan, penerima, kecCount, sppgCount, pctL };
+  }, [filtered]);
+
+  const byJenis = useMemo(() => {
+    const m = {};
+    filtered.forEach(r => {
+      if (!m[r.jenis]) m[r.jenis] = { laki:0, perempuan:0 };
+      m[r.jenis].laki += r.laki;
+      m[r.jenis].perempuan += r.perempuan;
+    });
+    return Object.entries(m)
+      .map(([k,v]) => ({ key:k, label:SJ(k), laki:v.laki, perempuan:v.perempuan }))
+      .sort((a,b) => (b.laki+b.perempuan)-(a.laki+a.perempuan));
+  }, [filtered]);
+
+  const byKec = useMemo(() => {
+    const m = {};
+    filtered.forEach(r => { m[r.kecamatan] = (m[r.kecamatan]||0) + r.total; });
+    return Object.entries(m).map(([k,v]) => ({ key:k, label:k.charAt(0)+k.slice(1).toLowerCase(), value:v })).sort((a,b) => b.value-a.value);
+  }, [filtered]);
+
+  const sorted = useMemo(() => {
+    const arr = [...filtered];
+    const { key, dir } = sort;
+    arr.sort((a,b) => {
+      let av = a[key], bv = b[key];
+      if (typeof av === "string") { av = av.toLowerCase(); bv = String(bv).toLowerCase(); }
+      if (av < bv) return dir==="asc"?-1:1;
+      if (av > bv) return dir==="asc"?1:-1;
+      return 0;
+    });
+    return arr;
+  }, [filtered, sort]);
+
+  const pageCount = Math.max(1, Math.ceil(sorted.length/perPage));
+  const curPage = Math.min(page, pageCount);
+  const pageRows = sorted.slice((curPage-1)*perPage, curPage*perPage);
+  useEffect(() => { setPage(1); }, [q, fKec, fJenis, fSppg, dFrom, dTo, perPage]);
+  // Reset SPPG filter jika kecamatan berubah dan SPPG yang dipilih tidak ada di kecamatan baru
+  useEffect(() => {
+    if (fSppg && fKec) {
+      const valid = state.rows.some(r => r.kecamatan === fKec && r.nama_sppg === fSppg);
+      if (!valid) setFSppg("");
+    }
+  }, [fKec]);
+
+  const activeFilters = [fKec, fJenis, fSppg, dFrom, dTo, q].filter(Boolean).length;
+  const resetFilters = () => { setQ(""); setFKec(""); setFJenis(""); setFSppg(""); setDFrom(""); setDTo(""); };
+
+  const sortBtn = (key, label, cls) => {
+    const active = sort.key === key;
+    return (
+      <th className={cls} onClick={() => setSort(s => ({ key, dir: s.key===key && s.dir==="asc"?"desc":"asc" }))}>
+        <span className="th-inner">{label}
+          <span className={"th-sort"+(active?" on":"")}>
+            {active?(sort.dir==="asc"?"▲":"▼"):<Svg d={Icon.sort} width="12" height="12"/>}
+          </span>
+        </span>
+      </th>
+    );
+  };
+
+  const exportCSV = () => {
+    const cols = ["tanggal_laporan","nama","jenis","kepemilikan","nama_sppg","kecamatan","desa","laki","perempuan","total","nama_pelapor","no_hp","jabatan","keterangan"];
+    const head = ["Tanggal","Nama Kelompok","Jenis","Kepemilikan","Nama SPPG","Kecamatan","Desa","Laki-laki","Perempuan","Total","Pelapor","No HP","Jabatan","Keterangan"];
+    const esc = v => '"'+String(v).replace(/"/g,'""')+'"';
+    const lines = [head.map(esc).join(",")].concat(sorted.map(r => cols.map(c => esc(r[c])).join(",")));
+    const blob = new Blob(["﻿"+lines.join("\n")], { type:"text/csv;charset=utf-8;" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "monitoring-sppg-kab-bandung.csv"; a.click();
+  };
+
+  if (state.status === "loading") {
+    return <div className="loading"><div className="spinner" /><p>Memuat data survei penerima manfaat oleh SPPG…</p></div>;
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <Crest />
+          <div className="brand-txt">
+            <div className="brand-kicker">Pemerintah Kabupaten Bandung · Program Makan Bergizi Gratis</div>
+            <h1>Dashboard Monitoring Penerima Manfaat <span className="brand-scope">oleh SPPG</span></h1>
+          </div>
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
+          <SourceBadge source={state.source} error={state.error} onRetry={fetchData} />
+        </div>
+      </header>
+
+      <div className="wrap">
+        {/* Metrics */}
+        <div className="metrics">
+          <Stat icon={Icon.doc} label="Total Laporan Masuk" value={fmtN(stats.total)} sub={`dari ${fmtN(state.total)} total survei`} />
+          <Stat icon={Icon.users} accent="green" label="Total Penerima Manfaat" value={fmtN(stats.penerima)} sub={`Laki-laki + perempuan terlapor`} />
+          <Stat icon={Icon.male} accent="blue" label="Penerima Laki-laki" value={fmtN(stats.laki)} sub={`${stats.pctL}% dari total penerima`} />
+          <Stat icon={Icon.female} accent="pink" label="Penerima Perempuan" value={fmtN(stats.perempuan)} sub={`${stats.penerima ? 100-stats.pctL : 0}% dari total penerima`} />
+          <Stat icon={Icon.truck} label="SPPG Aktif Melapor" value={fmtN(stats.sppgCount)} sub={`menjangkau ${fmtN(stats.kecCount)} kecamatan`} />
+        </div>
+
+        {/* Charts board */}
+        <div className="board">
+          <BoardCol title="Sebaran Gender Penerima" sub="Proporsi laki-laki dan perempuan dari data terfilter">
+            <div className="donut-block">
+              <DonutChart
+                data={[
+                  { value: stats.laki, color: "var(--blue)" },
+                  { value: stats.perempuan, color: "var(--pink)" },
+                ]}
+                centerLabel={fmtN(stats.penerima)}
+                centerSub="Total penerima"
+              />
+              <div className="legend">
+                <div className="leg-item">
+                  <span className="leg-dot" style={{background:"var(--blue)"}} />
+                  <div><strong>{fmtN(stats.laki)}</strong><span>Laki-laki</span></div>
+                </div>
+                <div className="leg-item">
+                  <span className="leg-dot" style={{background:"var(--pink)"}} />
+                  <div><strong>{fmtN(stats.perempuan)}</strong><span>Perempuan</span></div>
+                </div>
+              </div>
+            </div>
+          </BoardCol>
+
+          <BoardCol title="Sebaran per Jenis Kelompok" sub="Jumlah penerima laki-laki & perempuan per jenis">
+            <StackedBars data={byJenis} fmt={fmtN} />
+            <div className="stacked-legend">
+              <span><i className="dot laki" /> Laki-laki</span>
+              <span><i className="dot perempuan" /> Perempuan</span>
+            </div>
+          </BoardCol>
+        </div>
+
+        {/* Kecamatan panel */}
+        <section className="panel kec-panel">
+          <header className="panel-head">
+            <div><h3>Sebaran per Kecamatan</h3><p>Total penerima manfaat · klik untuk memfilter</p></div>
+            {fKec && (<button className="reset-btn" onClick={() => setFKec("")}><Svg d={Icon.x} width="13" height="13" /> {fKec.charAt(0)+fKec.slice(1).toLowerCase()}</button>)}
+          </header>
+          <div className="panel-body kec-grid">
+            <BarList data={byKec} valueFmt={fmtN} onPick={k => setFKec(c => c===k?"":k)} activeKey={fKec} />
+          </div>
+        </section>
+
+        {/* Filters */}
+        <section className="filters">
+          <div className="filters-head">
+            <div className="filters-title"><Svg d={Icon.filter} width="16" height="16" /> Filter Data</div>
+            {activeFilters > 0 && (<button className="reset-btn" onClick={resetFilters}><Svg d={Icon.x} width="13" height="13" /> Reset {activeFilters} filter</button>)}
+          </div>
+          <div className="filters-grid">
+            <label className="fld fld--search">
+              <span className="fld-lab">Pencarian</span>
+              <div className="fld-search">
+                <Svg d={Icon.search} width="16" height="16" />
+                <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nama kelompok, desa, SPPG, pelapor…" />
+                {q && <button onClick={() => setQ("")} className="fld-clear"><Svg d={Icon.x} width="13" height="13" /></button>}
+              </div>
+            </label>
+            <Select label="Kecamatan" value={fKec} onChange={setFKec} options={opts.kec} allLabel="Semua Kecamatan" />
+            <Select label="Jenis Kelompok" value={fJenis} onChange={setFJenis} options={opts.jenis} allLabel="Semua Jenis" />
+            <Select label="Nama SPPG" value={fSppg} onChange={setFSppg} options={opts.sppg} allLabel="Semua SPPG" />
+            <label className="fld">
+              <span className="fld-lab">Tanggal Laporan</span>
+              <div className="fld-date">
+                <input type="date" value={dFrom} onChange={e => setDFrom(e.target.value)} />
+                <span>—</span>
+                <input type="date" value={dTo} onChange={e => setDTo(e.target.value)} />
+              </div>
+            </label>
+          </div>
+        </section>
+
+        {/* Table */}
+        <Panel title="Daftar Laporan Penerima Manfaat" sub={`Menampilkan ${fmtN(pageRows.length)} dari ${fmtN(sorted.length)} laporan terfilter`} className="p-table"
+          right={<button className="export-btn" onClick={exportCSV}><Svg d={Icon.download} width="15" height="15" /> Ekspor CSV</button>}>
+          <div className="table-scroll">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  {sortBtn("tanggal_sort","Tanggal","c-date")}
+                  {sortBtn("nama","Nama Kelompok","c-name")}
+                  {sortBtn("jenis","Jenis","c-jenis")}
+                  {sortBtn("nama_sppg","SPPG","c-sppg")}
+                  {sortBtn("kecamatan","Kecamatan","c-kec")}
+                  {sortBtn("laki","L","c-num")}
+                  {sortBtn("perempuan","P","c-num")}
+                  {sortBtn("total","Total","c-num")}
+                  <th className="c-act"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map(r => (
+                  <tr key={r.id} onClick={() => setDetail(r)}>
+                    <td className="c-date">{r.tanggal_laporan || "—"}</td>
+                    <td className="c-name">
+                      <div className="cell-name">{r.nama}</div>
+                      <div className="cell-sub">{r.desa.charAt(0)+r.desa.slice(1).toLowerCase()} · {r.nama_pelapor}</div>
+                    </td>
+                    <td className="c-jenis"><span className="chip-jenis">{SJ(r.jenis)}</span></td>
+                    <td className="c-sppg" style={{fontSize:"12px",color:"var(--ink-2)",maxWidth:"160px",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.nama_sppg}</td>
+                    <td className="c-kec">{r.kecamatan.charAt(0)+r.kecamatan.slice(1).toLowerCase()}</td>
+                    <td className="c-num" style={{color:"var(--blue)"}}>{fmtN(r.laki)}</td>
+                    <td className="c-num" style={{color:"var(--pink)"}}>{fmtN(r.perempuan)}</td>
+                    <td className="c-num">{fmtN(r.total)}</td>
+                    <td className="c-act"><Svg d={Icon.chevron} width="16" height="16" /></td>
+                  </tr>
+                ))}
+                {!pageRows.length && <tr className="tbl-empty"><td colSpan="9">Tidak ada laporan yang cocok dengan filter.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="pager">
+            <div className="pager-info">
+              <label>Baris per halaman
+                <select value={perPage} onChange={e => setPerPage(+e.target.value)}>
+                  {[12,25,50].map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="pager-ctrl">
+              <button disabled={curPage<=1} onClick={() => setPage(curPage-1)}><Svg d={Icon.chevron} width="15" height="15" style={{transform:"rotate(180deg)"}} /> Sebelumnya</button>
+              <span className="pager-pos">Halaman <strong>{curPage}</strong> / {pageCount}</span>
+              <button disabled={curPage>=pageCount} onClick={() => setPage(curPage+1)}>Berikutnya <Svg d={Icon.chevron} width="15" height="15" /></button>
+            </div>
+          </div>
+        </Panel>
+
+        <footer className="foot">
+          <span>Sumber data: Survey Penerima Manfaat MBG oleh SPPG · API bandungkab.go.id</span>
+          <span>Diperbarui otomatis saat halaman dimuat</span>
+        </footer>
+      </div>
+
+      {detail && <DetailDrawer row={detail} onClose={() => setDetail(null)} />}
+    </div>
+  );
+}
+
+/* Detail Drawer */
+function DetailDrawer({ row, onClose }) {
+  useEffect(() => {
+    const h = e => e.key==="Escape" && onClose();
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+  const Row = ({ k, v }) => <div className="dr-row"><span className="dr-k">{k}</span><span className="dr-v">{v||"—"}</span></div>;
+  const cap = s => s ? s.charAt(0)+s.slice(1).toLowerCase() : "—";
+
+  return (
+    <div className="drawer-scrim" onClick={onClose}>
+      <aside className="drawer" onClick={e => e.stopPropagation()}>
+        <header className="dr-head">
+          <div className="dr-hero-bg"><Svg d={Icon.doc} width="150" height="150" /></div>
+          <div className="dr-head-inner">
+            <div>
+              <span style={{display:"inline-flex",alignItems:"center",gap:"6px",fontSize:"11px",fontWeight:700,padding:"3px 10px",borderRadius:"20px",background:row.kepemilikan==="Negeri"?"var(--blue-l)":"var(--violet-l)",color:row.kepemilikan==="Negeri"?"var(--blue)":"var(--violet)"}}>
+                {row.kepemilikan}
+              </span>
+              <h2>{row.nama}</h2>
+              <p>{SJ(row.jenis)} · {row.nama_sppg}</p>
+            </div>
+            <button className="dr-close" onClick={onClose}><Svg d={Icon.x} width="18" height="18" /></button>
+          </div>
+        </header>
+
+        <div className="dr-metrics">
+          <div className="dr-metric">
+            <div className="dr-metric-icon dr-metric-icon--blue"><Svg d={Icon.male} width="15" height="15" /></div>
+            <span>{fmtN(row.laki)}</span><label>Laki-laki</label>
+          </div>
+          <div className="dr-metric">
+            <div className="dr-metric-icon dr-metric-icon--pink"><Svg d={Icon.female} width="15" height="15" /></div>
+            <span>{fmtN(row.perempuan)}</span><label>Perempuan</label>
+          </div>
+          <div className="dr-metric">
+            <div className="dr-metric-icon dr-metric-icon--green"><Svg d={Icon.users} width="15" height="15" /></div>
+            <span>{fmtN(row.total)}</span><label>Total</label>
+          </div>
+        </div>
+
+        <div className="dr-section">
+          <h4><Svg d={Icon.building} width="11" height="11" />Informasi Kelompok</h4>
+          <Row k="Jenis Kelompok" v={row.jenis} />
+          <Row k="Kepemilikan" v={row.kepemilikan} />
+          <Row k="Kode" v={row.kode} />
+          <Row k="Alamat" v={row.alamat} />
+          <Row k="Desa / Kelurahan" v={cap(row.desa)} />
+          <Row k="Kecamatan" v={cap(row.kecamatan)} />
+          <Row k="Kode Pos" v={row.kode_pos} />
+        </div>
+
+        <div className="dr-section">
+          <h4><Svg d={Icon.truck} width="11" height="11" />Informasi SPPG</h4>
+          <Row k="Nama SPPG" v={row.nama_sppg} />
+          <Row k="Pelapor" v={row.nama_pelapor} />
+          <Row k="Jabatan" v={row.jabatan} />
+          <Row k="No. WhatsApp" v={row.no_hp} />
+          <Row k="Tanggal Laporan" v={row.tanggal_laporan} />
+        </div>
+
+        {row.keterangan && row.keterangan !== "-" && (
+          <div className="dr-section">
+            <h4><Svg d={Icon.doc} width="11" height="11" />Keterangan</h4>
+            <p style={{fontSize:"13px",color:"var(--ink-2)",lineHeight:"1.6",paddingTop:"4px"}}>{row.keterangan}</p>
+          </div>
+        )}
+
+        {row.koordinat && row.koordinat !== "0,0" && !row.koordinat.startsWith("0,") && (
+          <a className="dr-maplink" href={`https://maps.google.com/?q=${row.koordinat}`} target="_blank" rel="noopener">
+            <Svg d={Icon.pin} width="15" height="15" /> Lihat lokasi di peta
+          </a>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<Dashboard />);
+</script>
+</body>
+</html>
