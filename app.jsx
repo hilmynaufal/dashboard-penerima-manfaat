@@ -53,7 +53,9 @@ function SourceBadge({ source, error, onRetry }) {
 }
 
 /* ---------- metric (editorial strip cell) ---------- */
-function Stat({ icon, label, value, sub, accent, bar }) {
+function Stat({ icon, label, value, sub, accent, bar, barColor, barSplit }) {
+  const splitTotal = barSplit ? barSplit.a + barSplit.b : 0;
+  const aPct = splitTotal ? Math.round((barSplit.a / splitTotal) * 100) : 0;
   return (
     <div className={"metric" + (accent ? " metric--" + accent : "")}>
       <div className="metric-bg-icon" aria-hidden="true">
@@ -68,8 +70,19 @@ function Stat({ icon, label, value, sub, accent, bar }) {
       <div className="metric-num">{value}</div>
       {bar != null && (
         <div className="metric-bar">
-          <div className="metric-bar-track"><div className="metric-bar-fill" style={{ width: bar + "%" }} /></div>
-          <span className="metric-bar-pct">{bar}%</span>
+          <div className="metric-bar-track">
+            <div className="metric-bar-fill" style={{ width: bar + "%", ...(barColor ? { background: barColor } : {}) }} />
+          </div>
+          <span className="metric-bar-pct" style={barColor ? { color: barColor } : {}}>{bar}%</span>
+        </div>
+      )}
+      {barSplit && (
+        <div className="metric-bar">
+          <div className="metric-bar-track" style={{ display: "flex", gap: "2px" }}>
+            <div style={{ height: "100%", flex: barSplit.a, background: "var(--green)", transition: "flex .7s cubic-bezier(.4,0,.2,1)" }} />
+            <div style={{ height: "100%", flex: barSplit.b, background: "var(--amber)", transition: "flex .7s cubic-bezier(.4,0,.2,1)" }} />
+          </div>
+          <span className="metric-bar-pct">{aPct}%</span>
         </div>
       )}
       <div className="metric-foot">{sub}</div>
@@ -271,7 +284,8 @@ function Dashboard({ session, onLogout }) {
     const ptk = filtered.reduce((s, r) => s + r.ptk, 0);
     const ptkSudah = sudahRows.reduce((s, r) => s + r.ptk, 0);
     const kecCount = new Set(filtered.map((r) => r.kecamatan)).size;
-    return { total, sudah, belum: total - sudah, murid, muridSudah, muridBelum: murid - muridSudah, ptk, ptkSudah, ptkBelum: ptk - ptkSudah, kecCount, pct: total ? Math.round((sudah / total) * 100) : 0 };
+    const kelompok = new Set(filtered.map((r) => r.nama)).size;
+    return { total, sudah, belum: total - sudah, murid, muridSudah, muridBelum: murid - muridSudah, ptk, ptkSudah, ptkBelum: ptk - ptkSudah, kecCount, kelompok, pct: total ? Math.round((sudah / total) * 100) : 0 };
   }, [filtered]);
 
   // distributions
@@ -383,15 +397,19 @@ function Dashboard({ session, onLogout }) {
           <Stat icon={Icon.doc} label="Total Laporan Masuk" value={fmtN(stats.total)}
             sub={`dari ${fmtN(state.total)} target survei`} />
           <Stat icon={Icon.check} accent="green" label="Sudah Menerima MBG" value={fmtN(stats.sudah)}
-            bar={stats.pct} sub={<>{fmtN(stats.muridSudah)} murid terlayani<br />{fmtN(stats.ptkSudah)} pendidik terlayani</>} />
+            bar={stats.pct} sub={<><span style={{color:"var(--green-d)"}}>{fmtN(stats.muridSudah)} murid terlayani</span><br /><span style={{color:"var(--green-d)"}}>{fmtN(stats.ptkSudah)} pendidik terlayani</span></>} />
           <Stat icon={Icon.clock} accent="amber" label="Belum Menerima MBG" value={fmtN(stats.belum)}
-            sub={<>{fmtN(stats.muridBelum)} murid belum terlayani<br />{fmtN(stats.ptkBelum)} pendidik belum terlayani</>} />
+            bar={stats.total ? 100 - stats.pct : 0} barColor="var(--amber)"
+            sub={<><span style={{color:"var(--amber)"}}>{fmtN(stats.muridBelum)} murid belum terlayani</span><br /><span style={{color:"var(--amber)"}}>{fmtN(stats.ptkBelum)} pendidik belum terlayani</span></>} />
           <Stat icon={Icon.users} label="Total Penerima Manfaat" value={fmtN(stats.murid + stats.ptk)}
-            sub={<>Total Murid: {fmtN(stats.murid)}<br />Total Pendidik: {fmtN(stats.ptk)}</>} />
+            barSplit={{ a: stats.muridSudah + stats.ptkSudah, b: stats.muridBelum + stats.ptkBelum }}
+            sub={<><span style={{color:"var(--green-d)"}}>Murid: {fmtN(stats.murid)}</span><br /><span style={{color:"var(--blue)"}}>Pendidik: {fmtN(stats.ptk)}</span></>} />
           <Stat icon={Icon.users} label="Jumlah Siswa" value={fmtN(stats.murid)}
-            sub="total murid penerima manfaat" />
+            barSplit={{ a: stats.muridSudah, b: stats.muridBelum }}
+            sub={<><span style={{color:"var(--green-d)"}}>{fmtN(stats.muridSudah)} sudah menerima</span><br /><span style={{color:"var(--amber)"}}>{fmtN(stats.muridBelum)} belum menerima</span></>} />
           <Stat icon={Icon.user} label="Jumlah Pendidik" value={fmtN(stats.ptk)}
-            sub="pendidik & tenaga kependidikan" />
+            barSplit={{ a: stats.ptkSudah, b: stats.ptkBelum }}
+            sub={<><span style={{color:"var(--green-d)"}}>{fmtN(stats.ptkSudah)} sudah menerima</span><br /><span style={{color:"var(--amber)"}}>{fmtN(stats.ptkBelum)} belum menerima</span></>} />
           <Stat icon={Icon.pin} label="Kecamatan Terjangkau" value={fmtN(stats.kecCount)}
             sub="dari 31 kecamatan di Kab. Bandung" />
         </div>
