@@ -739,7 +739,7 @@ Object.assign(window, { DonutChart, BarList, StackedBars });
 
 <!-- App -->
 <script type="text/babel">
-const { useState, useEffect, useMemo } = React;
+const { useState, useEffect, useMemo, useRef } = React;
 const Auth = window.MBGAuth;
 const fmtN = (n) => (n || 0).toLocaleString("id-ID");
 const SJ = window.MBGData.shortJenis;
@@ -770,8 +770,8 @@ function Svg({ d, sw = 1.7, ...p }) {
 
 function Crest() {
   return (
-    <div className="crest">
-      <img src="https://aplikasi.bandungkab.go.id/frontend/assets/images/new/logo-bedas.png" alt="Logo BEDAS" width="44" height="44" style={{objectFit:"contain"}} />
+    <div className="crest" aria-hidden="true">
+      <img src="https://aplikasi.bandungkab.go.id/frontend/assets/images/new/logo-bedas.png" alt="Logo BEDAS Kabupaten Bandung" width="44" height="44" style={{objectFit:"contain"}} />
     </div>
   );
 }
@@ -1209,7 +1209,7 @@ function DetailDrawer({ row, onClose }) {
     <div className="drawer-scrim" onClick={onClose}>
       <aside className="drawer" onClick={(e) => e.stopPropagation()}>
         <header className={"dr-head " + (ok ? "dr-head--ok" : "dr-head--wait")}>
-          <div className="dr-hero-bg"><Svg d={Icon.doc} width="150" height="150" /></div>
+          <div className="dr-hero-bg" aria-hidden="true"><Svg d={Icon.doc} width="150" height="150" /></div>
           <div className="dr-head-inner">
             <div>
               <span className={"badge " + (ok ? "badge-ok" : "badge-wait")}><span className="badge-dot" />{row.status} Menerima MBG</span>
@@ -1263,6 +1263,7 @@ function App() {
   const [session, setSession] = useState(() => Auth.getSession());
   const [authReady, setAuthReady] = useState(false);
   const [authSource, setAuthSource] = useState("api");
+  const [authStatus, setAuthStatus] = useState("Menghubungkan ke server akun…");
 
   useEffect(() => {
     if (session) { setAuthReady(true); return; }
@@ -1276,7 +1277,12 @@ function App() {
   const handleLogout = () => { Auth.logout(); setSession(null); Auth.init().then(({ source }) => setAuthSource(source)); };
 
   if (!authReady) {
-    return <div className="loading"><div className="spinner" /><p>Menghubungkan ke server akun…</p></div>;
+    return (
+      <div className="loading">
+        <div className="spinner" />
+        <p>{authStatus}</p>
+      </div>
+    );
   }
 
   if (!session) return <LoginPage onLogin={handleLogin} authSource={authSource} />;
