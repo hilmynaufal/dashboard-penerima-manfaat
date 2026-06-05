@@ -266,10 +266,12 @@ function Dashboard({ session, onLogout }) {
     const total = filtered.length;
     const sudah = filtered.filter((r) => r.status === "Sudah").length;
     const murid = filtered.reduce((s, r) => s + r.murid, 0);
-    const muridSudah = filtered.filter((r) => r.status === "Sudah").reduce((s, r) => s + r.murid, 0);
+    const sudahRows = filtered.filter((r) => r.status === "Sudah");
+    const muridSudah = sudahRows.reduce((s, r) => s + r.murid, 0);
     const ptk = filtered.reduce((s, r) => s + r.ptk, 0);
+    const ptkSudah = sudahRows.reduce((s, r) => s + r.ptk, 0);
     const kecCount = new Set(filtered.map((r) => r.kecamatan)).size;
-    return { total, sudah, belum: total - sudah, murid, muridSudah, ptk, kecCount, pct: total ? Math.round((sudah / total) * 100) : 0 };
+    return { total, sudah, belum: total - sudah, murid, muridSudah, muridBelum: murid - muridSudah, ptk, ptkSudah, ptkBelum: ptk - ptkSudah, kecCount, pct: total ? Math.round((sudah / total) * 100) : 0 };
   }, [filtered]);
 
   // distributions
@@ -381,11 +383,15 @@ function Dashboard({ session, onLogout }) {
           <Stat icon={Icon.doc} label="Total Laporan Masuk" value={fmtN(stats.total)}
             sub={`dari ${fmtN(state.total)} target survei`} />
           <Stat icon={Icon.check} accent="green" label="Sudah Menerima MBG" value={fmtN(stats.sudah)}
-            bar={stats.pct} sub={`${fmtN(stats.muridSudah)} murid terlayani`} />
+            bar={stats.pct} sub={<>{fmtN(stats.muridSudah)} murid terlayani<br />{fmtN(stats.ptkSudah)} pendidik terlayani</>} />
           <Stat icon={Icon.clock} accent="amber" label="Belum Menerima MBG" value={fmtN(stats.belum)}
-            sub={`${stats.total ? 100 - stats.pct : 0}% laporan menunggu layanan`} />
-          <Stat icon={Icon.users} label="Total Murid Penerima Manfaat" value={fmtN(stats.murid)}
-            sub={`+${fmtN(stats.ptk)} pendidik & tenaga kependidikan`} />
+            sub={<>{fmtN(stats.muridBelum)} murid belum terlayani<br />{fmtN(stats.ptkBelum)} pendidik belum terlayani</>} />
+          <Stat icon={Icon.users} label="Total Penerima Manfaat" value={fmtN(stats.murid + stats.ptk)}
+            sub={<>Total Murid: {fmtN(stats.murid)}<br />Total Pendidik: {fmtN(stats.ptk)}</>} />
+          <Stat icon={Icon.users} label="Jumlah Siswa" value={fmtN(stats.murid)}
+            sub="total murid penerima manfaat" />
+          <Stat icon={Icon.user} label="Jumlah Pendidik" value={fmtN(stats.ptk)}
+            sub="pendidik & tenaga kependidikan" />
           <Stat icon={Icon.pin} label="Kecamatan Terjangkau" value={fmtN(stats.kecCount)}
             sub="dari 31 kecamatan di Kab. Bandung" />
         </div>
