@@ -149,7 +149,7 @@ select,input{font-family:inherit;color:inherit}
 .filters-title svg{color:var(--green)}
 .reset-btn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--amber);padding:5px 10px;border-radius:8px;background:var(--amber-l);transition:.12s}
 .reset-btn:hover{filter:brightness(.97)}
-.filters-grid{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:12px}
+.filters-grid{display:grid;grid-template-columns:1.6fr repeat(5,1fr);gap:12px}
 .fld{display:flex;flex-direction:column;gap:6px;min-width:0}
 .fld-lab{font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em}
 .fld-sel{position:relative}
@@ -252,6 +252,9 @@ select,input{font-family:inherit;color:inherit}
   .kec-grid .barlist{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 }
 @media(max-width:520px){
+  .filters-grid{grid-template-columns:1fr}
+}
+@media(max-width:520px){
   .metrics{grid-template-columns:1fr}
   .metric{border-left:none}
   .filters-grid{grid-template-columns:1fr}
@@ -266,6 +269,7 @@ select,input{font-family:inherit;color:inherit}
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 
 <!-- Data layer -->
 <script>
@@ -589,6 +593,7 @@ function Dashboard() {
   const [state, setState] = useState({ status: "loading", rows: [], source: "", total: 0, meta: {} });
   const [q, setQ] = useState("");
   const [fKec, setFKec] = useState("");
+  const [fDesa, setFDesa] = useState("");
   const [fJenis, setFJenis] = useState("");
   const [fSppg, setFSppg] = useState("");
   const [dFrom, setDFrom] = useState("");
@@ -611,13 +616,15 @@ function Dashboard() {
     // Kecamatan & jenis dari semua data
     const kec = [...new Set(rows.map(r => r.kecamatan))].sort();
     const jenis = [...new Set(rows.map(r => r.jenis))].sort();
-    // SPPG hanya dari kecamatan yang dipilih (jika ada), selainnya semua
-    const sppgRows = fKec ? rows.filter(r => r.kecamatan === fKec) : rows;
-    const sppg = [...new Set(sppgRows.map(r => r.nama_sppg).filter(Boolean))].sort();
+    // SPPG dan Desa hanya dari kecamatan yang dipilih (jika ada)
+    const kecRows = fKec ? rows.filter(r => r.kecamatan === fKec) : rows;
+    const sppg = [...new Set(kecRows.map(r => r.nama_sppg).filter(Boolean))].sort();
+    const desa = [...new Set(kecRows.map(r => r.desa).filter(Boolean))].sort();
     return {
       kec: kec.map(v => ({ v, l: v.charAt(0)+v.slice(1).toLowerCase() })),
       jenis: jenis.map(v => ({ v, l: v })),
       sppg: sppg.map(v => ({ v, l: v })),
+      desa: desa.map(v => ({ v, l: v.charAt(0)+v.slice(1).toLowerCase() })),
     };
   }, [state.rows, fKec]);
 
@@ -625,6 +632,7 @@ function Dashboard() {
     const qq = q.trim().toLowerCase();
     return state.rows.filter(r => {
       if (fKec && r.kecamatan !== fKec) return false;
+      if (fDesa && r.desa !== fDesa) return false;
       if (fJenis && r.jenis !== fJenis) return false;
       if (fSppg && r.nama_sppg !== fSppg) return false;
       if (dFrom && r.tanggal_sort < dFrom) return false;
@@ -682,17 +690,21 @@ function Dashboard() {
   const pageCount = Math.max(1, Math.ceil(sorted.length/perPage));
   const curPage = Math.min(page, pageCount);
   const pageRows = sorted.slice((curPage-1)*perPage, curPage*perPage);
-  useEffect(() => { setPage(1); }, [q, fKec, fJenis, fSppg, dFrom, dTo, perPage]);
-  // Reset SPPG filter jika kecamatan berubah dan SPPG yang dipilih tidak ada di kecamatan baru
+  useEffect(() => { setPage(1); }, [q, fKec, fDesa, fJenis, fSppg, dFrom, dTo, perPage]);
+  // Reset SPPG & Desa filter jika kecamatan berubah dan nilai tidak valid lagi
   useEffect(() => {
     if (fSppg && fKec) {
       const valid = state.rows.some(r => r.kecamatan === fKec && r.nama_sppg === fSppg);
       if (!valid) setFSppg("");
     }
+    if (fDesa && fKec) {
+      const valid = state.rows.some(r => r.kecamatan === fKec && r.desa === fDesa);
+      if (!valid) setFDesa("");
+    }
   }, [fKec]);
 
-  const activeFilters = [fKec, fJenis, fSppg, dFrom, dTo, q].filter(Boolean).length;
-  const resetFilters = () => { setQ(""); setFKec(""); setFJenis(""); setFSppg(""); setDFrom(""); setDTo(""); };
+  const activeFilters = [fKec, fDesa, fJenis, fSppg, dFrom, dTo, q].filter(Boolean).length;
+  const resetFilters = () => { setQ(""); setFKec(""); setFDesa(""); setFJenis(""); setFSppg(""); setDFrom(""); setDTo(""); };
 
   const sortBtn = (key, label, cls) => {
     const active = sort.key === key;
@@ -707,14 +719,16 @@ function Dashboard() {
     );
   };
 
-  const exportCSV = () => {
+  const exportExcel = () => {
     const cols = ["tanggal_laporan","nama","jenis","kepemilikan","nama_sppg","kecamatan","desa","laki","perempuan","total","nama_pelapor","no_hp","jabatan","keterangan"];
     const head = ["Tanggal","Nama Kelompok","Jenis","Kepemilikan","Nama SPPG","Kecamatan","Desa","Laki-laki","Perempuan","Total","Pelapor","No HP","Jabatan","Keterangan"];
-    const esc = v => '"'+String(v).replace(/"/g,'""')+'"';
-    const lines = [head.map(esc).join(",")].concat(sorted.map(r => cols.map(c => esc(r[c])).join(",")));
-    const blob = new Blob(["﻿"+lines.join("\n")], { type:"text/csv;charset=utf-8;" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = "monitoring-sppg-kab-bandung.csv"; a.click();
+    const data = [head, ...sorted.map(r => cols.map(c => r[c] ?? ""))];
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    // column widths
+    ws["!cols"] = [12,36,28,12,30,16,20,10,10,10,24,16,18,40].map(w => ({ wch: w }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Data SPPG");
+    XLSX.writeFile(wb, "monitoring-sppg-kab-bandung.xlsx");
   };
 
   if (state.status === "loading") {
@@ -807,6 +821,7 @@ function Dashboard() {
               </div>
             </label>
             <Select label="Kecamatan" value={fKec} onChange={setFKec} options={opts.kec} allLabel="Semua Kecamatan" />
+            <Select label="Desa / Kelurahan" value={fDesa} onChange={setFDesa} options={opts.desa} allLabel="Semua Desa" />
             <Select label="Jenis Kelompok" value={fJenis} onChange={setFJenis} options={opts.jenis} allLabel="Semua Jenis" />
             <Select label="Nama SPPG" value={fSppg} onChange={setFSppg} options={opts.sppg} allLabel="Semua SPPG" />
             <label className="fld">
@@ -822,7 +837,7 @@ function Dashboard() {
 
         {/* Table */}
         <Panel title="Daftar Laporan Penerima Manfaat" sub={`Menampilkan ${fmtN(pageRows.length)} dari ${fmtN(sorted.length)} laporan terfilter`} className="p-table"
-          right={<button className="export-btn" onClick={exportCSV}><Svg d={Icon.download} width="15" height="15" /> Ekspor CSV</button>}>
+          right={<button className="export-btn" onClick={exportExcel}><Svg d={Icon.download} width="15" height="15" /> Ekspor Excel</button>}>
           <div className="table-scroll">
             <table className="tbl">
               <thead>

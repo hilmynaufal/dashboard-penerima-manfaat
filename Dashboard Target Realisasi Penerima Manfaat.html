@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Target & Realisasi Penerima Manfaat MBG — Kabupaten Bandung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --green:#138a52; --green-d:#0b6b3a; --green-l:#e7f4ec;
+  --amber:#e0911f; --amber-l:#fcf2dd;
+  --blue:#2563c9; --blue-l:#e6eefb;
+  --red:#dc2626; --red-l:#fee2e2;
+  --violet:#7a52d6; --violet-l:#efe9fb;
+  --ink:#15211b; --ink-2:#46544c; --ink-3:#7c8a82;
+  --bg:#f4f7f5; --card:#ffffff; --line:#e6ece8; --line-2:#eef2ef;
+  --shadow:0 1px 2px rgba(16,40,28,.04),0 8px 24px -12px rgba(16,40,28,.14);
+  --radius:16px;
+  --font:'Plus Jakarta Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+body{font-size:14px;line-height:1.45}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+select,input{font-family:inherit;color:inherit}
+
+/* loading */
+.loading{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:var(--ink-3)}
+.spinner{width:42px;height:42px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--green);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-msg{font-size:13px;font-weight:600;color:var(--ink-3)}
+
+/* topbar */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;
+  gap:24px;padding:14px clamp(16px,4vw,40px)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.crest{width:44px;height:44px;flex:none;filter:drop-shadow(0 4px 8px rgba(11,107,58,.28))}
+.brand-kicker{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--green-d);margin-bottom:2px}
+.brand-txt h1{font-size:clamp(15px,2.4vw,20px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.brand-scope{display:inline-block;font-size:clamp(11px,1.2vw,12px);font-weight:700;letter-spacing:.01em;
+  background:var(--blue);color:#fff;border-radius:5px;padding:1px 8px;margin-left:6px;vertical-align:middle;position:relative;top:-2px}
+.src-badge{display:flex;align-items:center;gap:11px;padding:8px 10px 8px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.src-dot{width:9px;height:9px;border-radius:50%;flex:none;position:relative}
+.src-live .src-dot{background:var(--green)}
+.src-live .src-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--green);opacity:.5;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.7);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+.src-fallback .src-dot{background:var(--amber)}
+.src-text{display:flex;flex-direction:column;line-height:1.25}
+.src-text strong{font-size:12.5px;font-weight:700}
+.src-text span{font-size:11px;color:var(--ink-3);max-width:230px}
+.src-retry{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2);background:var(--bg);transition:.15s}
+.src-retry:hover{background:var(--green-l);color:var(--green-d)}
+
+/* layout */
+.wrap{max-width:1360px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 60px;display:flex;flex-direction:column;gap:22px}
+
+/* summary cards */
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.sum-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:20px 22px 18px;display:flex;flex-direction:column;gap:4px;animation:rise .5s cubic-bezier(.4,0,.2,1) backwards;position:relative;overflow:hidden}
+.sum-card:nth-child(2){animation-delay:.05s}.sum-card:nth-child(3){animation-delay:.1s}.sum-card:nth-child(4){animation-delay:.15s}
+.sum-card--green{background:linear-gradient(145deg,#fff 50%,oklch(97% 0.018 150))}
+.sum-card--blue{background:linear-gradient(145deg,#fff 50%,oklch(97.5% 0.018 250))}
+.sum-card--amber{background:linear-gradient(145deg,#fff 50%,oklch(97.5% 0.018 85))}
+.sum-card--red{background:linear-gradient(145deg,#fff 50%,oklch(97.5% 0.018 25))}
+.sum-card-top{display:flex;align-items:center;gap:8px;color:var(--ink-3)}
+.sum-icon{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}
+.sum-icon--green{background:var(--green-l);color:var(--green-d)}
+.sum-icon--blue{background:var(--blue-l);color:var(--blue)}
+.sum-icon--amber{background:var(--amber-l);color:var(--amber)}
+.sum-icon--red{background:var(--red-l);color:var(--red)}
+.sum-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.045em}
+.sum-val{font-size:32px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-top:6px}
+.sum-card--green .sum-val{color:var(--green-d)}
+.sum-card--blue .sum-val{color:var(--blue)}
+.sum-card--amber .sum-val{color:var(--amber)}
+.sum-card--red .sum-val{color:var(--red)}
+.sum-foot{font-size:11.5px;color:var(--ink-2);margin-top:2px}
+.sum-bg-icon{position:absolute;right:-10px;bottom:-12px;opacity:.07;pointer-events:none}
+@keyframes rise{from{transform:translateY(10px);opacity:0}}
+
+/* progress bar besar */
+.prog-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px}
+.prog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.prog-header h3{font-size:15px;font-weight:800;letter-spacing:-.015em}
+.prog-header p{font-size:12px;color:var(--ink-3);margin-top:3px}
+.prog-pct{font-size:36px;font-weight:800;letter-spacing:-.04em;color:var(--green-d)}
+.prog-track{height:14px;border-radius:7px;background:var(--line-2);overflow:hidden}
+.prog-fill{height:100%;border-radius:7px;background:linear-gradient(90deg,var(--green-d),var(--green));transition:width 1s cubic-bezier(.4,0,.2,1)}
+.prog-foot{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-top:6px}
+
+/* filters */
+.filters{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px}
+.filters-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.filters-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink-2)}
+.filters-title svg{color:var(--green)}
+.reset-btn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--amber);padding:5px 10px;border-radius:8px;background:var(--amber-l);transition:.12s}
+.reset-btn:hover{filter:brightness(.97)}
+.filters-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:12px}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fld-lab{font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em}
+.fld-sel{position:relative}
+.fld-sel select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px;font-weight:500;padding:0 32px 0 12px;appearance:none;-webkit-appearance:none;cursor:pointer;color:var(--ink)}
+.fld-sel select:focus{outline:none;border-color:var(--green);background:var(--card)}
+.fld-caret{position:absolute;right:11px;top:50%;transform:translateY(-50%) rotate(90deg);color:var(--ink-3);pointer-events:none}
+.fld-search{display:flex;align-items:center;gap:8px;padding:0 10px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink-3)}
+.fld-search input{flex:1;border:none;background:none;font-size:13px;font-weight:500;height:100%;outline:none}
+.fld-search:focus-within{border-color:var(--green);background:var(--card)}
+.fld-clear{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--ink-3);cursor:pointer}
+.fld-clear:hover{background:var(--line)}
+
+/* panel */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 20px 0}
+.panel-head h3{font-size:14px;font-weight:700;letter-spacing:-.005em}
+.panel-head p{font-size:12px;color:var(--ink-3);margin-top:3px}
+.panel-body{padding:16px 20px 20px}
+
+/* main table - target vs realisasi */
+.tbl-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl thead th{position:sticky;top:0;background:var(--bg);text-align:left;font-size:10.5px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.035em;color:var(--ink-3);padding:10px 12px;cursor:pointer;
+  white-space:nowrap;user-select:none;border-bottom:1px solid var(--line)}
+.tbl thead th:hover{color:var(--green-d)}
+.th-inner{display:inline-flex;align-items:center;gap:4px}
+.th-sort{display:inline-flex;color:var(--line);font-size:9px}.th-sort.on{color:var(--green)}
+.c-num{text-align:right}.tbl thead .c-num .th-inner{flex-direction:row-reverse}
+.tbl tbody td{padding:10px 12px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+.tbl tbody tr{transition:background .1s}
+.tbl tbody tr:hover{background:var(--green-l)}
+.cell-wilayah{font-weight:700;color:var(--ink)}
+.c-num{font-variant-numeric:tabular-nums;font-weight:600}
+.tbl-empty td{text-align:center;color:var(--ink-3);padding:32px}
+
+/* progress cell */
+.prog-cell{display:flex;align-items:center;gap:8px}
+.prog-mini{flex:1;height:7px;border-radius:4px;background:var(--line-2);overflow:hidden;min-width:40px;position:relative}
+.prog-mini-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+/* surplus: bar penuh + stripe animasi */
+.prog-mini.surplus{background:var(--green-l)}
+.prog-mini.surplus .prog-mini-fill{width:100%!important;background:repeating-linear-gradient(90deg,var(--green) 0,var(--green) 8px,var(--green-d) 8px,var(--green-d) 16px);background-size:200%;animation:stripe-move 1.2s linear infinite}
+@keyframes stripe-move{from{background-position:0}to{background-position:200%}}
+.pct-badge{font-size:11px;font-weight:700;min-width:46px;text-align:right;white-space:nowrap}
+.pct-hi{color:var(--green-d)}.pct-mid{color:var(--amber)}.pct-lo{color:var(--red)}.pct-over{color:var(--green-d);font-weight:800}
+.prog-mini-fill.hi{background:var(--green)}.prog-mini-fill.mid{background:var(--amber)}.prog-mini-fill.lo{background:var(--red)}
+
+/* mapping info panel */
+.mapping-panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.mapping-toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;cursor:pointer;user-select:none;transition:background .12s}
+.mapping-toggle:hover{background:var(--bg)}
+.mapping-toggle h3{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:9px}
+.mapping-toggle p{font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.mapping-chevron{color:var(--ink-3);transition:transform .2s;flex:none}
+.mapping-chevron.open{transform:rotate(180deg)}
+.mapping-body{display:none;padding:0 20px 20px;border-top:1px solid var(--line)}
+.mapping-body.open{display:block}
+.mapping-legend{display:flex;gap:16px;flex-wrap:wrap;margin:14px 0 12px;font-size:11.5px}
+.ml-item{display:flex;align-items:center;gap:6px}
+.ml-dot{width:10px;height:10px;border-radius:3px;flex:none}
+.mapping-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.map-group{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.map-group-head{padding:7px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--bg);color:var(--ink-3)}
+.map-row{display:grid;grid-template-columns:1fr auto 80px;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--line-2);font-size:11.5px}
+.map-row:first-of-type{border-top:none}
+.map-src{color:var(--ink-2)}
+.map-arrow{color:var(--line);font-size:10px}
+.map-tgt{font-weight:700;color:var(--green-d);background:var(--green-l);padding:2px 7px;border-radius:4px;font-size:11px;text-align:center}
+.map-tgt.merged{background:var(--amber-l);color:var(--amber)}
+.map-tgt.ignored{background:var(--line-2);color:var(--ink-3);text-decoration:line-through}
+.map-tgt.unmappable{background:var(--blue-l);color:var(--blue)}
+
+/* row total */
+.tbl-total td{background:var(--bg);font-weight:700;border-top:2px solid var(--line);border-bottom:none}
+
+/* jenis breakdown table (detail per kategori) */
+.breakdown-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.bk-card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
+.bk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.bk-label{font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.bk-pct{font-size:13px;font-weight:800}
+.bk-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-3);margin-bottom:6px}
+.bk-row strong{font-size:13px;font-weight:700;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.bk-sep{font-size:10px;color:var(--line)}
+.bk-track{height:6px;border-radius:3px;background:var(--line-2);overflow:hidden;margin-top:4px;grid-column:1/-1}
+.bk-fill{height:100%;border-radius:3px}
+
+/* tabs */
+.tab-bar{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 20px}
+.tab-btn{padding:11px 14px;font-size:13px;font-weight:600;color:var(--ink-3);border-bottom:2px solid transparent;transition:.15s;margin-bottom:-1px}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.active{color:var(--green-d);border-bottom-color:var(--green-d)}
+.tab-content{display:none;padding:18px 20px 20px}
+.tab-content.active{display:block}
+
+/* pager */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;border-top:1px solid var(--line-2);flex-wrap:wrap}
+.pager-info label{font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:8px}
+.pager-info select{height:30px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);font-size:12px;font-weight:600;cursor:pointer}
+.pager-ctrl{display:flex;align-items:center;gap:8px}
+.pager-ctrl button{font-size:12px;font-weight:600;color:var(--ink-2);padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);transition:.12s}
+.pager-ctrl button:hover:not(:disabled){border-color:var(--green);color:var(--green-d);background:var(--green-l)}
+.pager-ctrl button:disabled{opacity:.4;cursor:not-allowed}
+.pager-pos{font-size:12px;color:var(--ink-3)}.pager-pos strong{color:var(--ink)}
+
+/* barlist per kecamatan */
+.barrow{display:grid;grid-template-columns:130px 1fr 52px;align-items:center;gap:10px;padding:3px 4px;border-radius:8px;transition:.1s;cursor:pointer}
+.barrow:hover{background:var(--green-l)}
+.barrow-label{font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barrow-track{height:8px;border-radius:4px;background:var(--line-2);overflow:hidden}
+.barrow-fill{height:100%;border-radius:4px}
+.barrow-val{font-size:12px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+
+/* export */
+.export-btn{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--green-d);background:var(--green-l);padding:7px 12px;border-radius:8px;transition:.12s}
+.export-btn:hover{background:#d8eede}
+
+/* chip */
+.chip{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;letter-spacing:.02em}
+.chip-ignored{background:var(--line-2);color:var(--ink-3)}
+
+/* responsive */
+@media(max-width:1080px){.summary-grid{grid-template-columns:repeat(2,1fr)}.filters-grid{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:720px){.summary-grid{grid-template-columns:1fr 1fr}.filters-grid{grid-template-columns:1fr 1fr}.topbar{flex-direction:column;align-items:flex-start;gap:12px}}
+@media(max-width:480px){.summary-grid{grid-template-columns:1fr}.filters-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="loading">
+    <div class="spinner"></div>
+    <div class="loading-msg">Memuat data target & realisasi…</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+
+<script>
+// =========================================================
+// MAPPING: jenis_kelompok_penerima_manfaat → kolom target
+// =========================================================
+const JENIS_TO_TARGET = {
+  // PAUD (KB, TPA, SPS semua masuk PAUD)
+  "Pendidikan Anak Usia Dini": "PAUD",
+  // TK & RA
+  "Taman Kanak-Kanak": "TK",
+  "Raudhatul Athfal": "RA",
+  // SD (kelas 1-3 dan 4-6 digabung, SR setara SD juga)
+  "Sekolah Dasar (Kelas 1–3)": "SD",
+  "Sekolah Dasar (Kelas 4–6)": "SD",
+  "Sekolah Rakyat Setara SD Kelas 1–3": "SD",
+  "Sekolah Rakyat Setara SD Kelas 4–6": "SD",
+  // MI (digabung)
+  "Madrasah Ibtidaiyah (Kelas 1–3)": "MI",
+  "Madrasah Ibtidaiyah (Kelas 4–6)": "MI",
+  // SMP
+  "Sekolah Menengah Pertama": "SMP",
+  "Sekolah Rakyat Setara SMP": "SMP",
+  // MTs
+  "Madrasah Tsanawiyah": "MTs",
+  // SMA
+  "Sekolah Menengah Atas": "SMA",
+  "Sekolah Rakyat Setara SMA": "SMA",
+  // MA (MAK digabung ke MA)
+  "Madrasah Aliyah": "MA",
+  "Madrasah Aliyah Kejuruan": "MA",
+  // SMK
+  "Sekolah Menengah Kejuruan": "SMK",
+  // SLB
+  "Sekolah Luar Biasa": "SLB",
+  // PKBM
+  "Pusat Kegiatan Belajar Masyarakat": "PKBM",
+  // PESANTREN
+  "Pondok Pesantren": "PESANTREN",
+  // BALITA (Batita digabung)
+  "Bawah Lima Tahun": "BALITA",
+  "Bawah Tiga Tahun": "BALITA",
+  // BUMIL / BUSUI
+  "Ibu Hamil": "BUMIL",
+  "Ibu Menyusui": "BUSUI",
+  // DIABAIKAN
+  "Anak Usia Sekolah Tidak Sekolah": null,
+  "Pendidikan Seminari": null,
+};
+
+// Kolom target yang tersedia + label tampilan
+const TARGET_COLS = [
+  { key:"TK",        label:"TK",        group:"PAUD" },
+  { key:"KB",        label:"KB",        group:"PAUD" },
+  { key:"TPA",       label:"TPA",       group:"PAUD" },
+  { key:"SPS",       label:"SPS",       group:"PAUD" },
+  { key:"RA",        label:"RA",        group:"PAUD" },
+  { key:"PAUD",      label:"PAUD",      group:"PAUD" },
+  { key:"SD",        label:"SD",        group:"Dasar" },
+  { key:"MI",        label:"MI",        group:"Dasar" },
+  { key:"SMP",       label:"SMP",       group:"Menengah" },
+  { key:"MTs",       label:"MTs",       group:"Menengah" },
+  { key:"SMA",       label:"SMA",       group:"Menengah" },
+  { key:"MA",        label:"MA",        group:"Menengah" },
+  { key:"SMK",       label:"SMK",       group:"Menengah" },
+  { key:"SLB",       label:"SLB",       group:"Khusus" },
+  { key:"PKBM",      label:"PKBM",      group:"Khusus" },
+  { key:"PESANTREN", label:"Pesantren", group:"Khusus" },
+  { key:"BALITA",    label:"Balita",    group:"Ibu & Anak" },
+  { key:"BUMIL",     label:"Bumil",     group:"Ibu & Anak" },
+  { key:"BUSUI",     label:"Busui",     group:"Ibu & Anak" },
+];
+
+// Catatan: KB, TPA, SPS di target tidak bisa dibedakan dari form SPPG
+// (semua masuk sebagai "Pendidikan Anak Usia Dini" → PAUD)
+const UNMAPPABLE_FROM_FORM = ["KB","TPA","SPS"];
+
+const COL_GROUP_COLORS = {
+  "PAUD":      { fill:"#22c55e", pct_hi:"var(--green-d)", pct_mid:"var(--amber)", pct_lo:"var(--red)" },
+  "Dasar":     { fill:"#2563c9" },
+  "Menengah":  { fill:"#7a52d6" },
+  "Khusus":    { fill:"#e0911f" },
+  "Ibu & Anak":{ fill:"#d63384" },
+};
+
+function fillColor(key) {
+  const col = TARGET_COLS.find(c => c.key === key);
+  return COL_GROUP_COLORS[col?.group]?.fill || "#94a3b8";
+}
+
+function toNum(v) {
+  const n = typeof v === "number" ? v : parseInt(String(v||0).replace(/[^\d]/g,""), 10);
+  return isNaN(n) ? 0 : n;
+}
+
+function fmt(n) { return n == null ? "—" : n.toLocaleString("id-ID"); }
+function pctFmt(r) { return r == null ? "—" : (r*100).toFixed(1)+"%"; }
+function pctClass(r) { return r > 1 ? "over" : r >= 0.8 ? "hi" : r >= 0.4 ? "mid" : "lo"; }
+</script>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo, useCallback } = React;
+
+// ── API ──────────────────────────────────────────────────
+const API_TARGET      = "https://aplikasi.bandungkab.go.id/api/data-penerima-manfaat-mbg";
+const API_REALISASI   = "https://aplikasi.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-sppg";
+const TIMEOUT_MS      = 90_000;
+
+async function fetchWithTimeout(url, ms = TIMEOUT_MS) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(tid);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  } catch(e) { clearTimeout(tid); throw e; }
+}
+
+// Ambil semua halaman realisasi
+async function fetchAllRealisasi(setProgress) {
+  const first = await fetchWithTimeout(`${API_REALISASI}?page=1&per_page=1000`);
+  const total = first.total || first.data?.length || 0;
+  let all = [...(first.data || [])];
+  if (total > 1000) {
+    const pages = Math.ceil(total / 1000);
+    for (let p = 2; p <= pages; p++) {
+      setProgress && setProgress(`Memuat realisasi halaman ${p}/${pages}…`);
+      const r = await fetchWithTimeout(`${API_REALISASI}?page=${p}&per_page=1000`);
+      all = all.concat(r.data || []);
+    }
+  }
+  return all;
+}
+
+// Normalisasi satu record realisasi
+function normalizeRealisasi(rec) {
+  const d = rec.detail || rec;
+  const laki = toNum(d.jumlah_lakilaki);
+  const perempuan = toNum(d.jumlah_perempuan);
+  const jenis = d.jenis_kelompok_penerima_manfaat || "";
+  const targetKey = JENIS_TO_TARGET[jenis] ?? "__UNKNOWN__";
+  const kec = (d.kecamatan || "").toUpperCase().trim();
+  return {
+    id: rec.id,
+    kecamatan: kec,
+    jenis,
+    targetKey,
+    laki,
+    perempuan,
+    total: laki + perempuan,
+    tanggal: d.tanggal_laporan || "",
+    nama_sppg: d.nama_sppg || "",
+  };
+}
+
+// Bangun map realisasi: { WILAYAH_UPPER: { TARGET_KEY: jumlah } }
+function buildRealisasiMap(records) {
+  const map = {};
+  for (const r of records) {
+    if (r.targetKey === null || r.targetKey === "__UNKNOWN__") continue;
+    const kec = r.kecamatan;
+    if (!map[kec]) map[kec] = {};
+    map[kec][r.targetKey] = (map[kec][r.targetKey] || 0) + r.total;
+  }
+  return map;
+}
+
+// Normalisasi nama wilayah untuk matching
+function normWilayah(s) { return s.toUpperCase().trim().replace(/\s+/g," "); }
+
+// ── ICONS ─────────────────────────────────────────────────
+const Ic = {
+  target: <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg>,
+  real:   <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>,
+  pct:    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>,
+  gap:    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>,
+  filter: <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>,
+  reset:  <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>,
+  dl:     <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+  refresh:<svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>,
+  sort:   <svg width="8" height="8" fill="currentColor" viewBox="0 0 8 8"><path d="M4 0L7 4H1L4 0z"/><path d="M4 8L1 4H7L4 8z"/></svg>,
+};
+
+// ── PROGRESS BAR MINI ──────────────────────────────────────
+function MiniProg({ val, max, color }) {
+  const ratio = max > 0 ? val / max : 0;
+  const surplus = ratio > 1;
+  const cls = pctClass(ratio);
+  const barPct = surplus ? 100 : (ratio * 100);
+  return (
+    <div className="prog-cell">
+      <div className={`prog-mini${surplus ? " surplus" : ""}`}>
+        {!surplus && (
+          <div className="prog-mini-fill"
+               style={{ width: barPct.toFixed(1)+"%", background: color || undefined }}
+               data-cls={!color ? cls : undefined} />
+        )}
+      </div>
+      <span className={`pct-badge pct-${cls}`}>{pctFmt(ratio)}</span>
+    </div>
+  );
+}
+
+// Inject dynamic bg colors for mini bars
+const styleEl = document.createElement("style");
+styleEl.textContent = ".prog-mini-fill[data-cls=hi]{background:var(--green)}.prog-mini-fill[data-cls=mid]{background:var(--amber)}.prog-mini-fill[data-cls=lo]{background:var(--red)}";
+document.head.appendChild(styleEl);
+
+// ── SORT HOOK ──────────────────────────────────────────────
+function useSort(init = { col: "no", dir: 1 }) {
+  const [sort, setSort] = useState(init);
+  const toggle = useCallback((col) => {
+    setSort(s => s.col === col ? { col, dir: -s.dir } : { col, dir: 1 });
+  }, []);
+  return [sort, toggle];
+}
+
+function SortTh({ col, label, sort, onSort, className }) {
+  const on = sort.col === col;
+  return (
+    <th className={className} onClick={() => onSort(col)}>
+      <span className="th-inner">
+        {label}
+        <span className={`th-sort${on?" on":""}`}>{Ic.sort}</span>
+      </span>
+    </th>
+  );
+}
+
+// ── MAPPING PANEL ─────────────────────────────────────────
+const MAPPING_GROUPS = [
+  {
+    group: "Ibu & Anak Usia Dini",
+    color: "#d63384",
+    rows: [
+      { src: "Ibu Hamil",               tgt: "BUMIL",   type: "direct" },
+      { src: "Ibu Menyusui",            tgt: "BUSUI",   type: "direct" },
+      { src: "Bawah Lima Tahun",        tgt: "BALITA",  type: "direct" },
+      { src: "Bawah Tiga Tahun",        tgt: "BALITA",  type: "merged", note: "digabung" },
+    ],
+  },
+  {
+    group: "PAUD",
+    color: "#22c55e",
+    rows: [
+      { src: "Pendidikan Anak Usia Dini", tgt: "PAUD", type: "merged", note: "termasuk KB, TPA, SPS" },
+      { src: "Taman Kanak-Kanak",         tgt: "TK",   type: "direct" },
+      { src: "Raudhatul Athfal",          tgt: "RA",   type: "direct" },
+    ],
+  },
+  {
+    group: "Pendidikan Dasar",
+    color: "#2563c9",
+    rows: [
+      { src: "Sekolah Dasar (Kelas 1–3)",         tgt: "SD", type: "merged", note: "digabung" },
+      { src: "Sekolah Dasar (Kelas 4–6)",         tgt: "SD", type: "merged", note: "digabung" },
+      { src: "Sekolah Rakyat Setara SD 1–3",      tgt: "SD", type: "merged", note: "disetarakan" },
+      { src: "Sekolah Rakyat Setara SD 4–6",      tgt: "SD", type: "merged", note: "disetarakan" },
+      { src: "Madrasah Ibtidaiyah (Kelas 1–3)",  tgt: "MI", type: "merged", note: "digabung" },
+      { src: "Madrasah Ibtidaiyah (Kelas 4–6)",  tgt: "MI", type: "merged", note: "digabung" },
+    ],
+  },
+  {
+    group: "Pendidikan Menengah",
+    color: "#7a52d6",
+    rows: [
+      { src: "Sekolah Menengah Pertama",   tgt: "SMP", type: "direct" },
+      { src: "Sekolah Rakyat Setara SMP",  tgt: "SMP", type: "merged", note: "disetarakan" },
+      { src: "Madrasah Tsanawiyah",        tgt: "MTs", type: "direct" },
+      { src: "Sekolah Menengah Atas",      tgt: "SMA", type: "direct" },
+      { src: "Sekolah Rakyat Setara SMA",  tgt: "SMA", type: "merged", note: "disetarakan" },
+      { src: "Madrasah Aliyah",            tgt: "MA",  type: "direct" },
+      { src: "Madrasah Aliyah Kejuruan",   tgt: "MA",  type: "merged", note: "digabung ke MA" },
+      { src: "Sekolah Menengah Kejuruan",  tgt: "SMK", type: "direct" },
+    ],
+  },
+  {
+    group: "Khusus & Nonformal",
+    color: "#e0911f",
+    rows: [
+      { src: "Sekolah Luar Biasa",                   tgt: "SLB",      type: "direct" },
+      { src: "Pusat Kegiatan Belajar Masyarakat",    tgt: "PKBM",     type: "direct" },
+      { src: "Pondok Pesantren",                     tgt: "PESANTREN",type: "direct" },
+    ],
+  },
+  {
+    group: "Tidak Terpetakan",
+    color: "#94a3b8",
+    rows: [
+      { src: "KB / TPA / SPS",                          tgt: "PAUD",  type: "unmappable", note: "tidak bisa dibedakan, semua masuk PAUD" },
+      { src: "Anak Usia Sekolah Tidak Sekolah",         tgt: "—",     type: "ignored",    note: "diabaikan" },
+      { src: "Pendidikan Seminari",                     tgt: "—",     type: "ignored",    note: "diabaikan" },
+    ],
+  },
+];
+
+function MappingPanel() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mapping-panel">
+      <div className="mapping-toggle" onClick={() => setOpen(o => !o)}>
+        <div>
+          <h3>
+            <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{color:"var(--green)"}}>
+              <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+            </svg>
+            Aturan Mapping: Form SPPG → Kolom Target
+          </h3>
+          <p>Klik untuk melihat bagaimana jenis penerima di form SPPG dipetakan ke kolom target per wilayah</p>
+        </div>
+        <svg className={`mapping-chevron${open?" open":""}`} width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      {open && (
+        <div className="mapping-body open">
+          <div className="mapping-legend">
+            <div className="ml-item"><div className="ml-dot" style={{background:"var(--green-l)",border:"1.5px solid var(--green)"}} /><span>Langsung (1:1)</span></div>
+            <div className="ml-item"><div className="ml-dot" style={{background:"var(--amber-l)",border:"1.5px solid var(--amber)"}} /><span>Digabung / Disetarakan</span></div>
+            <div className="ml-item"><div className="ml-dot" style={{background:"var(--blue-l)",border:"1.5px solid var(--blue)"}} /><span>Tidak bisa dibedakan dari form</span></div>
+            <div className="ml-item"><div className="ml-dot" style={{background:"var(--line-2)",border:"1.5px solid var(--line)"}} /><span>Diabaikan</span></div>
+          </div>
+          <div className="mapping-grid">
+            {MAPPING_GROUPS.map(grp => (
+              <div key={grp.group} className="map-group">
+                <div className="map-group-head" style={{borderLeft:`3px solid ${grp.color}`}}>
+                  {grp.group}
+                </div>
+                {grp.rows.map((row, i) => (
+                  <div key={i} className="map-row">
+                    <span className="map-src">
+                      {row.src}
+                      {row.note && <span style={{fontSize:10,color:"var(--ink-3)",marginLeft:5}}>({row.note})</span>}
+                    </span>
+                    <span className="map-arrow">→</span>
+                    <span className={`map-tgt ${row.type === "merged" ? "merged" : row.type === "unmappable" ? "unmappable" : row.type === "ignored" ? "ignored" : ""}`}>
+                      {row.tgt}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── MAIN APP ───────────────────────────────────────────────
+function App() {
+  const [state, setState] = useState({ phase: "loading", msg: "Memuat data…", target: [], realisasi: [], err: null, live: false });
+  const [filterWilayah, setFilterWilayah] = useState("__ALL__");
+  const [filterJenis, setFilterJenis] = useState("__ALL__");
+  const [filterKepemilikan, setFilterKepemilikan] = useState("__ALL__");
+  const [tab, setTab] = useState("wilayah"); // wilayah | jenis
+  const [sort, toggleSort] = useSort({ col: "wilayah", dir: 1 });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
+  async function load() {
+    setState(s => ({ ...s, phase: "loading", msg: "Memuat data target…", err: null }));
+    try {
+      const [targetRes, realisasiRaw] = await Promise.all([
+        fetchWithTimeout(API_TARGET),
+        fetchAllRealisasi((msg) => setState(s => ({ ...s, msg }))),
+      ]);
+      const target = (targetRes.data?.info || targetRes.data || []).map(row => ({
+        ...row,
+        _wilayah: normWilayah(row.Wilayah || row.wilayah || ""),
+        TK:        toNum(row.TK),
+        KB:        toNum(row.KB),
+        TPA:       toNum(row.TPA),
+        SPS:       toNum(row.SPS),
+        PKBM:      toNum(row.PKBM),
+        SD:        toNum(row.SD),
+        SMP:       toNum(row.SMP),
+        SMA:       toNum(row.SMA),
+        SMK:       toNum(row.SMK),
+        SLB:       toNum(row.SLB),
+        PAUD:      toNum(row.PAUD),
+        BALITA:    toNum(row.BALITA),
+        BUMIL:     toNum(row.BUMIL),
+        BUSUI:     toNum(row.BUSUI),
+        MA:        toNum(row.MA),
+        MTs:       toNum(row.MTs),
+        MI:        toNum(row.MI),
+        RA:        toNum(row.RA),
+        PESANTREN: toNum(row.PESANTREN),
+        Total:     toNum(row.Total),
+      }));
+      const realisasi = realisasiRaw.map(normalizeRealisasi);
+      setState({ phase: "ready", msg: "", target, realisasi, err: null, live: true });
+    } catch(e) {
+      setState(s => ({ ...s, phase: "error", err: e.message }));
+    }
+  }
+
+  useEffect(() => { load(); }, []);
+
+  // Build realisasi map per kecamatan
+  const realisasiMap = useMemo(() => buildRealisasiMap(state.realisasi), [state.realisasi]);
+
+  // Daftar jenis yang ada di realisasi
+  const jenisOptions = useMemo(() => {
+    const set = new Set(state.realisasi.map(r => r.jenis).filter(Boolean));
+    return [...set].sort();
+  }, [state.realisasi]);
+
+  // Kecamatan options dari target
+  const wilayahOptions = useMemo(() => state.target.map(t => t._wilayah).sort(), [state.target]);
+
+  // Gabung target + realisasi per wilayah
+  const rows = useMemo(() => {
+    return state.target.map(t => {
+      const real = realisasiMap[t._wilayah] || {};
+      // Jika filter jenis aktif, hanya hitung target & realisasi jenis tersebut
+      let targetKol, realisasiKol;
+      if (filterJenis !== "__ALL__") {
+        const tKey = JENIS_TO_TARGET[filterJenis];
+        targetKol    = tKey ? t[tKey] || 0 : 0;
+        realisasiKol = tKey ? real[tKey] || 0 : 0;
+      } else {
+        targetKol    = t.Total;
+        // Realisasi total = jumlah semua target key yang ada di realisasiMap
+        realisasiKol = TARGET_COLS.reduce((s, c) => s + (real[c.key] || 0), 0);
+      }
+      const gap = realisasiKol - targetKol;
+      const pct = targetKol > 0 ? realisasiKol / targetKol : 0;
+      return { ...t, _real: realisasiKol, _target: targetKol, _gap: gap, _pct: pct, _realMap: real };
+    });
+  }, [state.target, realisasiMap, filterJenis]);
+
+  // Filter wilayah
+  const filtered = useMemo(() => {
+    if (filterWilayah === "__ALL__") return rows;
+    return rows.filter(r => r._wilayah === filterWilayah);
+  }, [rows, filterWilayah]);
+
+  // Sort
+  const sorted = useMemo(() => {
+    const d = sort.dir;
+    return [...filtered].sort((a, b) => {
+      if (sort.col === "wilayah") return d * a._wilayah.localeCompare(b._wilayah);
+      if (sort.col === "target")  return d * (a._target - b._target);
+      if (sort.col === "real")    return d * (a._real - b._real);
+      if (sort.col === "pct")     return d * (a._pct - b._pct);
+      if (sort.col === "gap")     return d * (a._gap - b._gap);
+      if (sort.col === "no")      return d * (toNum(a.No) - toNum(b.No));
+      return 0;
+    });
+  }, [filtered, sort]);
+
+  // Totals
+  const totals = useMemo(() => {
+    const tgt = sorted.reduce((s, r) => s + r._target, 0);
+    const rel = sorted.reduce((s, r) => s + r._real, 0);
+    return { target: tgt, real: rel, gap: rel - tgt, pct: tgt > 0 ? rel / tgt : 0 };
+  }, [sorted]);
+
+  // Pager
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const paged = sorted.slice((page-1)*pageSize, page*pageSize);
+
+  // Breakdown per jenis (untuk tab "jenis")
+  const jenisSummary = useMemo(() => {
+    return TARGET_COLS.map(col => {
+      const tgt = state.target.reduce((s, t) => {
+        if (filterWilayah !== "__ALL__" && t._wilayah !== filterWilayah) return s;
+        return s + (t[col.key] || 0);
+      }, 0);
+      // Jika kolom tidak bisa dipetakan dari form (KB,TPA,SPS), realisasi = N/A
+      const isUnmappable = UNMAPPABLE_FROM_FORM.includes(col.key);
+      const rel = isUnmappable ? null : Object.values(
+        filterWilayah === "__ALL__" ? realisasiMap :
+          { [filterWilayah]: realisasiMap[filterWilayah] || {} }
+      ).reduce((s, m) => s + (m[col.key] || 0), 0);
+      const pct = tgt > 0 && rel != null ? rel / tgt : null;
+      return { ...col, tgt, rel, pct, isUnmappable };
+    });
+  }, [state.target, realisasiMap, filterWilayah]);
+
+  // Export CSV
+  function exportCSV() {
+    const header = ["No","Wilayah","Target","Realisasi","Selisih","Persentase"];
+    const colKeys = TARGET_COLS.map(c=>c.key);
+    const tHeader = TARGET_COLS.map(c=>`Target ${c.label}`);
+    const rHeader = TARGET_COLS.map(c=>`Real ${c.label}`);
+    const rows2 = sorted.map(r => [
+      r.No, r.Wilayah || r._wilayah,
+      r._target, r._real, r._gap, pctFmt(r._pct),
+    ]);
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([header, ...rows2]);
+    XLSX.utils.book_append_sheet(wb, ws, "Target-Realisasi");
+    XLSX.writeFile(wb, "target-realisasi-penerima-manfaat.xlsx");
+  }
+
+  if (state.phase === "loading") {
+    return (
+      <div className="loading">
+        <div className="spinner" />
+        <div className="loading-msg">{state.msg}</div>
+      </div>
+    );
+  }
+  if (state.phase === "error") {
+    return (
+      <div className="loading">
+        <div style={{fontSize:13,color:"var(--red)",textAlign:"center",maxWidth:320}}>
+          <strong>Gagal memuat data</strong><br/><span style={{color:"var(--ink-3)"}}>{state.err}</span>
+        </div>
+        <button className="reset-btn" onClick={load}>{Ic.refresh} Coba lagi</button>
+      </div>
+    );
+  }
+
+  const overallPct = totals.pct;
+
+  return (
+    <>
+    {/* TOPBAR */}
+    <div className="topbar">
+      <div className="brand">
+        <img className="crest" src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Logo_kabupaten_bandung.png/200px-Logo_kabupaten_bandung.png" alt="Logo Kabupaten Bandung" />
+        <div className="brand-txt">
+          <div className="brand-kicker">Kabupaten Bandung · Program MBG</div>
+          <h1>Target & Realisasi Penerima Manfaat<span className="brand-scope">SPPG</span></h1>
+        </div>
+      </div>
+      <div className={`src-badge ${state.live ? "src-live" : "src-fallback"}`}>
+        <div className="src-dot" />
+        <div className="src-text">
+          <strong>{state.live ? "Data Live" : "Gagal terhubung"}</strong>
+          <span>{state.realisasi.length.toLocaleString("id-ID")} record realisasi · {state.target.length} wilayah</span>
+        </div>
+        <button className="src-retry" title="Refresh" onClick={load}>{Ic.refresh}</button>
+      </div>
+    </div>
+
+    <div className="wrap">
+
+      {/* SUMMARY CARDS */}
+      <div className="summary-grid">
+        <div className="sum-card sum-card--green">
+          <div className="sum-card-top"><div className="sum-icon sum-icon--green">{Ic.target}</div><span className="sum-label">Total Target</span></div>
+          <div className="sum-val">{fmt(state.target.reduce((s,t)=>s+t.Total,0))}</div>
+          <div className="sum-foot">{state.target.length} wilayah kecamatan</div>
+          <div className="sum-bg-icon" style={{color:"var(--green)",opacity:.07}}><svg width="80" height="80" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg></div>
+        </div>
+        <div className="sum-card sum-card--blue">
+          <div className="sum-card-top"><div className="sum-icon sum-icon--blue">{Ic.real}</div><span className="sum-label">Total Realisasi</span></div>
+          <div className="sum-val">{fmt(state.realisasi.reduce((s,r)=>s+r.total,0))}</div>
+          <div className="sum-foot">{state.realisasi.length.toLocaleString("id-ID")} laporan masuk</div>
+          <div className="sum-bg-icon" style={{color:"var(--blue)",opacity:.07}}><svg width="80" height="80" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </div>
+        <div className="sum-card sum-card--amber">
+          <div className="sum-card-top"><div className="sum-icon sum-icon--amber">{Ic.pct}</div><span className="sum-label">Capaian Keseluruhan</span></div>
+          <div className="sum-val">{(overallPct*100).toFixed(1)}%</div>
+          <div className="sum-foot">dari total target</div>
+          <div className="sum-bg-icon" style={{color:"var(--amber)",opacity:.07}}><svg width="80" height="80" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div>
+        </div>
+        <div className={`sum-card ${totals.gap >= 0 ? "sum-card--green" : "sum-card--red"}`}>
+          <div className="sum-card-top">
+            <div className={`sum-icon ${totals.gap >= 0 ? "sum-icon--green" : "sum-icon--red"}`}>{Ic.gap}</div>
+            <span className="sum-label">{totals.gap >= 0 ? "Surplus" : "Sisa Gap"}</span>
+          </div>
+          <div className="sum-val">{totals.gap >= 0 ? "+" : ""}{fmt(Math.abs(totals.gap))}</div>
+          <div className="sum-foot">{totals.gap >= 0 ? "realisasi melebihi target" : "belum terealisasi"}</div>
+        </div>
+      </div>
+
+      {/* PROGRESS BAR GLOBAL */}
+      <div className="prog-card">
+        <div className="prog-header">
+          <div>
+            <h3>Progres Realisasi Keseluruhan</h3>
+            <p>Total realisasi dibanding total target penerima manfaat</p>
+          </div>
+          <div className="prog-pct">{(overallPct*100).toFixed(1)}%</div>
+        </div>
+        <div className="prog-track">
+          <div className="prog-fill" style={{ width: Math.min(overallPct*100,100).toFixed(1)+"%" }} />
+        </div>
+        <div className="prog-foot">
+          <span>0</span>
+          <span>{fmt(state.target.reduce((s,t)=>s+t.Total,0))} target</span>
+        </div>
+      </div>
+
+      {/* FILTERS */}
+      <div className="filters">
+        <div className="filters-head">
+          <div className="filters-title">{Ic.filter} Filter Data</div>
+          <button className="reset-btn" onClick={() => { setFilterWilayah("__ALL__"); setFilterJenis("__ALL__"); setPage(1); }}>
+            {Ic.reset} Reset
+          </button>
+        </div>
+        <div className="filters-grid">
+          <div className="fld">
+            <div className="fld-lab">Wilayah / Kecamatan</div>
+            <div className="fld-sel">
+              <select value={filterWilayah} onChange={e => { setFilterWilayah(e.target.value); setPage(1); }}>
+                <option value="__ALL__">Semua Wilayah</option>
+                {wilayahOptions.map(w => <option key={w} value={w}>{w}</option>)}
+              </select>
+              <span className="fld-caret">›</span>
+            </div>
+          </div>
+          <div className="fld">
+            <div className="fld-lab">Jenis Penerima</div>
+            <div className="fld-sel">
+              <select value={filterJenis} onChange={e => { setFilterJenis(e.target.value); setPage(1); }}>
+                <option value="__ALL__">Semua Jenis</option>
+                {jenisOptions.map(j => <option key={j} value={j}>{j}</option>)}
+              </select>
+              <span className="fld-caret">›</span>
+            </div>
+          </div>
+          <div className="fld" style={{gridColumn:"3/6",alignItems:"flex-end",justifyContent:"flex-end",flexDirection:"row",gap:8,paddingTop:22}}>
+            <button className="export-btn" onClick={exportCSV}>{Ic.dl} Export Excel</button>
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN PANEL */}
+      <div className="panel">
+        <div className="tab-bar">
+          {[["wilayah","Per Wilayah"],["jenis","Per Jenis Penerima"]].map(([id,lbl]) => (
+            <button key={id} className={`tab-btn${tab===id?" active":""}`} onClick={() => setTab(id)}>{lbl}</button>
+          ))}
+        </div>
+
+        {/* TAB: PER WILAYAH */}
+        <div className={`tab-content${tab==="wilayah"?" active":""}`}>
+          <div className="tbl-wrap">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <SortTh col="no"      label="No"         sort={sort} onSort={toggleSort} />
+                  <SortTh col="wilayah" label="Kecamatan"  sort={sort} onSort={toggleSort} />
+                  <SortTh col="target"  label="Target"     sort={sort} onSort={toggleSort} className="c-num" />
+                  <SortTh col="real"    label="Realisasi"  sort={sort} onSort={toggleSort} className="c-num" />
+                  <SortTh col="gap"     label="Selisih"    sort={sort} onSort={toggleSort} className="c-num" />
+                  <th style={{minWidth:180}}>Capaian</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paged.length === 0 && (
+                  <tr className="tbl-empty"><td colSpan={6}>Tidak ada data</td></tr>
+                )}
+                {paged.map((r, i) => {
+                  const cls = pctClass(r._pct);
+                  return (
+                    <tr key={r._wilayah}>
+                      <td style={{color:"var(--ink-3)",width:36}}>{(page-1)*pageSize + i + 1}</td>
+                      <td><span className="cell-wilayah">{r.Wilayah || r._wilayah}</span></td>
+                      <td className="c-num">{fmt(r._target)}</td>
+                      <td className="c-num">{fmt(r._real)}</td>
+                      <td className="c-num" style={{color: r._gap >= 0 ? "var(--green-d)" : "var(--red)"}}>
+                        {r._gap >= 0 ? "+" : ""}{fmt(r._gap)}
+                      </td>
+                      <td style={{minWidth:180}}>
+                        <MiniProg val={r._real} max={r._target} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              {sorted.length > 0 && (
+                <tfoot>
+                  <tr className="tbl-total">
+                    <td colSpan={2}><strong>TOTAL</strong></td>
+                    <td className="c-num">{fmt(totals.target)}</td>
+                    <td className="c-num">{fmt(totals.real)}</td>
+                    <td className="c-num" style={{color: totals.gap >= 0 ? "var(--green-d)" : "var(--red)"}}>
+                      {totals.gap >= 0 ? "+" : ""}{fmt(totals.gap)}
+                    </td>
+                    <td><MiniProg val={totals.real} max={totals.target} /></td>
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+
+          {/* pager */}
+          {sorted.length > pageSize && (
+            <div className="pager" style={{marginTop:14,paddingTop:14,borderTop:"1px solid var(--line-2)"}}>
+              <label className="pager-info">
+                <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:"var(--ink-3)"}}>
+                  Tampilkan
+                  <select value={pageSize} onChange={e=>{setPageSize(+e.target.value);setPage(1);}}
+                    style={{height:30,border:"1px solid var(--line)",borderRadius:8,padding:"0 8px",background:"var(--bg)",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>
+                    {[10,20,50,100].map(n=><option key={n}>{n}</option>)}
+                  </select>
+                  baris
+                </label>
+              </label>
+              <div className="pager-ctrl">
+                <button disabled={page<=1} onClick={()=>setPage(p=>p-1)}>‹ Sebelumnya</button>
+                <span className="pager-pos">Hal <strong>{page}</strong> / {totalPages}</span>
+                <button disabled={page>=totalPages} onClick={()=>setPage(p=>p+1)}>Selanjutnya ›</button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* TAB: PER JENIS */}
+        <div className={`tab-content${tab==="jenis"?" active":""}`}>
+          <div style={{marginBottom:12,fontSize:12,color:"var(--ink-3)"}}>
+            {filterWilayah !== "__ALL__" ? `Wilayah: ${filterWilayah}` : "Semua wilayah"} · Realisasi dipetakan dari form SPPG
+          </div>
+          <div className="breakdown-grid">
+            {jenisSummary.map(col => {
+              const pct = col.pct;
+              const cls = pct != null ? pctClass(pct) : "mid";
+              const color = fillColor(col.key);
+              return (
+                <div key={col.key} className="bk-card">
+                  <div className="bk-head">
+                    <span className="bk-label">{col.label}</span>
+                    <span className="bk-pct" style={{color: pct == null ? "var(--ink-3)" : pct >= 0.8 ? "var(--green-d)" : pct >= 0.4 ? "var(--amber)" : "var(--red)"}}>
+                      {pct == null ? "N/A" : pctFmt(pct)}
+                    </span>
+                  </div>
+                  <div className="bk-row">
+                    <span>Target</span>
+                    <strong>{fmt(col.tgt)}</strong>
+                  </div>
+                  <div className="bk-row">
+                    <span>Realisasi</span>
+                    <strong>{col.isUnmappable ? <span className="chip chip-ignored">Tidak terpetakan</span> : fmt(col.rel)}</strong>
+                  </div>
+                  {col.isUnmappable && (
+                    <div style={{fontSize:10.5,color:"var(--ink-3)",marginTop:4,lineHeight:1.4}}>
+                      KB/TPA/SPS tidak dibedakan di form (semua masuk PAUD)
+                    </div>
+                  )}
+                  <div className="bk-track">
+                    <div className="bk-fill" style={{
+                      width: pct == null ? "0%" : Math.min(pct*100,100).toFixed(1)+"%",
+                      background: color,
+                      height:"100%",
+                      borderRadius:3,
+                      transition:"width .6s cubic-bezier(.4,0,.2,1)"
+                    }} />
+                  </div>
+                  <div style={{display:"flex",justifyContent:"space-between",fontSize:10,color:"var(--ink-3)",marginTop:4}}>
+                    <span>0</span><span>{fmt(col.tgt)}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* MAPPING INFO */}
+      <MappingPanel />
+
+      {/* FOOTER */}
+      <div style={{fontSize:11.5,color:"var(--ink-3)",textAlign:"center",paddingTop:8}}>
+        Sumber: API Kabupaten Bandung · Data target per wilayah dan realisasi input SPPG · Diperbarui otomatis saat halaman dimuat
+      </div>
+    </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
