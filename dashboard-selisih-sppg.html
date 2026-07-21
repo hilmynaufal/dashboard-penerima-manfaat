@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Komparasi BNBA SPPG | Kabupaten Bandung</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#0f172a',
+                        secondary: '#334155',
+                        accent: '#0ea5e9',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc;
+            background-image: linear-gradient(to bottom, #f1f5f9 0%, #f8fafc 100%);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        @keyframes slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-slide-up {
+            animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .glass-header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .rekap-chip {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .rekap-chip.active {
+            background-image: linear-gradient(to right, #0ea5e9, #0284c7);
+            color: white;
+            border-color: transparent;
+        }
+
+        /* Table styles */
+        table th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+    </style>
+</head>
+
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="glass-header sticky top-0 z-40 w-full py-4 px-4 md:px-8">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-slate-900 text-white p-2 rounded-lg shadow-lg">
+                    <i data-lucide="columns" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 leading-tight">Dashboard SPPG</h1>
+                    <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">Kabupaten Bandung</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4 bg-white border border-slate-200 rounded-full px-4 py-2 shadow-sm">
+                <i data-lucide="calendar" class="w-4 h-4 text-slate-400"></i>
+                <span id="current-date" class="text-sm font-semibold text-slate-700">Memuat tanggal...</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-4 md:p-8 flex-grow">
+
+        <!-- Header & Controls -->
+        <header class="mb-8 flex flex-col xl:flex-row justify-between items-end gap-6 animate-slide-up"
+            style="animation-delay: 0ms;">
+            <div class="w-full xl:w-auto">
+                <h2 id="page-title" class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">Komparasi
+                    BNBA</h2>
+                <p id="page-description" class="text-slate-500 mt-2 text-lg">Perbandingan data SPPG per unit antara
+                    versi Korwil dan Kecamatan.</p>
+            </div>
+        </header>
+
+        <!-- Counters -->
+        <section id="counters-section" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 animate-slide-up" style="animation-delay: 50ms;">
+            <div id="card-counter-korwil"
+                class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-4 hover:border-blue-300 transition-colors">
+                <div class="bg-blue-50 text-blue-600 p-3 rounded-xl border border-blue-100">
+                    <i data-lucide="building-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wide mb-1">Total Data Versi Korwil</p>
+                    <h3 class="text-2xl font-extrabold text-slate-900"><span id="count-korwil">0</span> <span
+                            class="text-sm font-medium text-slate-400 normal-case tracking-normal">Unit</span></h3>
+                </div>
+            </div>
+            <div id="card-counter-kecamatan"
+                class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-4 hover:border-emerald-300 transition-colors">
+                <div class="bg-emerald-50 text-emerald-600 p-3 rounded-xl border border-emerald-100">
+                    <i data-lucide="map-pin" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wide mb-1">Total Data Versi Korcam
+                        (Kecamatan)</p>
+                    <h3 class="text-2xl font-extrabold text-slate-900"><span id="count-kecamatan">0</span> <span
+                            class="text-sm font-medium text-slate-400 normal-case tracking-normal">Unit</span></h3>
+                </div>
+            </div>
+            <div id="card-counter-persiapan"
+                class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm items-center gap-4 hover:border-amber-300 transition-colors col-span-full">
+                <div class="bg-amber-50 text-amber-600 p-3 rounded-xl border border-amber-100">
+                    <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wide mb-1">Total SPPG Persiapan</p>
+                    <h3 class="text-2xl font-extrabold text-slate-900"><span id="count-persiapan">0</span> <span
+                            class="text-sm font-medium text-slate-400 normal-case tracking-normal">Unit</span></h3>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <div class="flex gap-2 mb-6 border-b border-slate-200 overflow-x-auto custom-scrollbar animate-slide-up"
+            style="animation-delay: 100ms;">
+            <button id="btn-tab-agregat"
+                class="px-5 py-3 font-bold text-accent border-b-2 border-accent transition-colors whitespace-nowrap flex items-center gap-2">
+                <i data-lucide="table-2" class="w-4 h-4"></i> Agregat Data (Tab Awal)
+            </button>
+            <button id="btn-tab-detail"
+                class="px-5 py-3 font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition-colors whitespace-nowrap flex items-center gap-2">
+                <i data-lucide="list" class="w-4 h-4"></i> Komparasi Detail
+            </button>
+            <button id="btn-tab-persiapan"
+                class="px-5 py-3 font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition-colors whitespace-nowrap flex items-center gap-2">
+                <i data-lucide="clipboard-list" class="w-4 h-4"></i> SPPG Persiapan
+            </button>
+        </div>
+
+        <!-- TAB 1: AGREGAT -->
+        <section id="tab-content-agregat" class="animate-slide-up block" style="animation-delay: 150ms;">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-slate-900 tracking-tight">Rekapitulasi Data SPPG</h3>
+                <button id="btn-export-agregat"
+                    class="flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold transition-all shadow-sm focus:ring-2 focus:ring-emerald-500 text-sm">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Export Excel (Agregat)</span>
+                </button>
+            </div>
+
+            <div
+                class="overflow-x-auto bg-white rounded-2xl border border-slate-200 shadow-sm custom-scrollbar relative max-h-[600px] overflow-y-auto">
+                <table class="w-full text-sm text-left whitespace-nowrap">
+                    <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                        <tr>
+                            <th rowspan="2"
+                                class="px-4 py-3 border-b border-r border-slate-200 text-center bg-slate-100/90 backdrop-blur-sm top-0">
+                                No</th>
+                            <th rowspan="2"
+                                class="px-4 py-3 border-b border-r border-slate-200 bg-slate-100/90 backdrop-blur-sm top-0">
+                                Kecamatan</th>
+                            <th colspan="2"
+                                class="px-4 py-2 border-b border-r border-slate-200 text-center bg-blue-50/90 backdrop-blur-sm top-0 text-blue-800">
+                                Data Versi Korwil</th>
+                            <th colspan="4"
+                                class="px-4 py-2 border-b border-r border-slate-200 text-center bg-emerald-50/90 backdrop-blur-sm top-0 text-emerald-800">
+                                Data Versi Kecamatan</th>
+                            <th rowspan="2"
+                                class="px-4 py-3 border-b border-slate-200 text-center bg-slate-100/90 backdrop-blur-sm top-0 leading-tight">
+                                Selisih Data<br>Korwil dan<br>Korcam</th>
+                        </tr>
+                        <tr>
+                            <!-- Korwil Headers -->
+                            <th
+                                class="px-3 py-2 border-b border-r border-slate-200 bg-blue-50/90 backdrop-blur-sm top-[37px] text-center font-semibold">
+                                Beroperasi</th>
+                            <th
+                                class="px-3 py-2 border-b border-r border-slate-200 bg-blue-100/90 backdrop-blur-sm top-[37px] text-center font-bold text-blue-900">
+                                TOTAL</th>
+
+                            <!-- Kecamatan Headers -->
+                            <th
+                                class="px-3 py-2 border-b border-r border-slate-200 bg-emerald-50/90 backdrop-blur-sm top-[37px] text-center font-semibold">
+                                Operasional</th>
+                            <th
+                                class="px-3 py-2 border-b border-r border-slate-200 bg-emerald-50/90 backdrop-blur-sm top-[37px] text-center font-semibold">
+                                Belum<br>Operasional</th>
+                            <th
+                                class="px-3 py-2 border-b border-r border-slate-200 bg-emerald-50/90 backdrop-blur-sm top-[37px] text-center font-semibold">
+                                Berhenti</th>
+                            <th
+                                class="px-3 py-2 border-b border-r border-slate-200 bg-emerald-100/90 backdrop-blur-sm top-[37px] text-center font-bold text-emerald-900">
+                                TOTAL</th>
+                        </tr>
+                    </thead>
+                    <tbody id="agregat-table-body" class="divide-y divide-slate-200">
+                        <tr>
+                            <td colspan="9" class="text-center py-12"><i data-lucide="loader-2"
+                                    class="w-6 h-6 animate-spin mx-auto text-slate-400 mb-2"></i> Memuat data...</td>
+                        </tr>
+                    </tbody>
+                    <tfoot id="agregat-table-foot"
+                        class="font-bold bg-slate-100 text-slate-900 border-t-2 border-slate-300">
+                        <!-- Injected via JS -->
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 2: DETAIL LIST -->
+        <section id="tab-content-detail" class="animate-slide-up hidden" style="animation-delay: 150ms;">
+            <!-- Detail Summary (Rekap Per Kecamatan) -->
+            <div id="detail-summary-container" class="hidden mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold text-slate-900">Filter cepat berdasarkan Kecamatan</h3>
+                </div>
+                <div id="detail-summary-grid" class="flex gap-3 overflow-x-auto pb-4 custom-scrollbar snap-x">
+                    <!-- Summary chips injected by JS -->
+                </div>
+            </div>
+
+            <!-- Reports Section -->
+            <div class="flex flex-col lg:flex-row justify-between items-end lg:items-center mb-6 gap-4">
+                <h3 id="list-title" class="text-xl font-bold text-slate-900 tracking-tight">Data Komparasi Detail</h3>
+
+                <div class="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+                    <!-- Export Button Detail -->
+                    <button id="btn-export-detail"
+                        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-semibold transition-all shadow-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none w-full sm:w-auto">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span class="whitespace-nowrap">Export Detail</span>
+                    </button>
+
+                    <!-- Filter Dropdown -->
+                    <div id="filter-container" class="hidden relative w-full sm:w-56 group">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="filter"
+                                class="h-4 w-4 text-slate-400 group-hover:text-accent transition-colors"></i>
+                        </div>
+                        <select id="filter-kecamatan"
+                            class="appearance-none block w-full pl-10 pr-10 py-2.5 border border-slate-200/80 rounded-2xl leading-5 bg-white/80 backdrop-blur-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent sm:text-sm transition-all shadow-sm cursor-pointer hover:border-slate-300 font-medium">
+                            <option value="">Semua Kecamatan</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+                            <div class="bg-slate-100 p-1 rounded-md">
+                                <i data-lucide="chevron-down" class="h-3 w-3 text-slate-500"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search -->
+                    <div class="relative w-full sm:w-80 group">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="search"
+                                class="h-4 w-4 text-slate-400 group-focus-within:text-accent transition-colors"></i>
+                        </div>
+                        <input type="text" id="search-input"
+                            class="block w-full pl-10 pr-4 py-2.5 border border-slate-200/80 rounded-2xl leading-5 bg-white/80 backdrop-blur-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent sm:text-sm transition-all shadow-sm hover:border-slate-300 font-medium"
+                            placeholder="Cari Nama atau Kecamatan...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Container -->
+            <main id="reports-grid" class="min-h-[300px]"></main>
+
+            <!-- Empty State -->
+            <div id="no-results" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
+                <div class="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="search-x" class="h-10 w-10 text-slate-400"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Data Tidak Ditemukan</h3>
+                <p class="text-slate-500 mt-2 max-w-xs mx-auto">Kami tidak dapat menemukan data yang cocok dengan kata
+                    kunci pencarian atau filter Anda.</p>
+            </div>
+        </section>
+
+        <!-- TAB 3: PERSIAPAN SPPG -->
+        <section id="tab-content-persiapan" class="animate-slide-up hidden" style="animation-delay: 150ms;">
+            <!-- Persiapan Summary (Rekap Per Kecamatan) -->
+            <div id="persiapan-summary-container" class="hidden mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold text-slate-900">Filter cepat berdasarkan Kecamatan</h3>
+                </div>
+                <div id="persiapan-summary-grid" class="flex gap-3 overflow-x-auto pb-4 custom-scrollbar snap-x">
+                    <!-- Summary chips injected by JS -->
+                </div>
+            </div>
+
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-900 tracking-tight">Pendataan Profil SPPG Persiapan</h3>
+                    <p class="text-slate-500 text-sm mt-1">Data SPPG Tahap Persiapan di Kabupaten Bandung oleh Kecamatan.</p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+                    <!-- Export Button Persiapan -->
+                    <button id="btn-export-persiapan"
+                        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-semibold transition-all shadow-sm focus:ring-2 focus:ring-emerald-500 text-sm w-full sm:w-auto">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span class="whitespace-nowrap">Export Persiapan</span>
+                    </button>
+                    <!-- Filter Dropdown Persiapan -->
+                    <div id="filter-persiapan-container" class="hidden relative w-full sm:w-56 group">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="filter"
+                                class="h-4 w-4 text-slate-400 group-hover:text-accent transition-colors"></i>
+                        </div>
+                        <select id="filter-persiapan-kecamatan"
+                            class="appearance-none block w-full pl-10 pr-10 py-2.5 border border-slate-200/80 rounded-2xl leading-5 bg-white/80 backdrop-blur-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent sm:text-sm transition-all shadow-sm cursor-pointer hover:border-slate-300 font-medium">
+                            <option value="">Semua Kecamatan</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+                            <div class="bg-slate-100 p-1 rounded-md">
+                                <i data-lucide="chevron-down" class="h-3 w-3 text-slate-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Search Persiapan -->
+                    <div class="relative w-full sm:w-80 group">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="search"
+                                class="h-4 w-4 text-slate-400 group-focus-within:text-accent transition-colors"></i>
+                        </div>
+                        <input type="text" id="search-persiapan"
+                            class="block w-full pl-10 pr-4 py-2.5 border border-slate-200/80 rounded-2xl leading-5 bg-white/80 backdrop-blur-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent sm:text-sm transition-all shadow-sm hover:border-slate-300 font-medium"
+                            placeholder="Cari SPPG, Yayasan, Desa, atau Kecamatan...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Container Persiapan -->
+            <main id="persiapan-grid" class="min-h-[300px] grid grid-cols-1 md:grid-cols-2 gap-4"></main>
+
+            <!-- Empty State Persiapan -->
+            <div id="no-results-persiapan" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
+                <div class="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="search-x" class="h-10 w-10 text-slate-400"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Data Persiapan Tidak Ditemukan</h3>
+                <p class="text-slate-500 mt-2 max-w-xs mx-auto">Tidak ada data SPPG persiapan yang cocok dengan pencarian Anda.</p>
+            </div>
+        </section>
+
+        <footer class="mt-12 py-6 border-t border-slate-200 text-center">
+            <p class="text-sm text-slate-500">© 2026 Pemerintah Kabupaten Bandung. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const els = {
+                // Tabs
+                btnTabAgregat: document.getElementById('btn-tab-agregat'),
+                btnTabDetail: document.getElementById('btn-tab-detail'),
+                btnTabPersiapan: document.getElementById('btn-tab-persiapan'),
+                tabContentAgregat: document.getElementById('tab-content-agregat'),
+                tabContentDetail: document.getElementById('tab-content-detail'),
+                tabContentPersiapan: document.getElementById('tab-content-persiapan'),
+
+                // Agregat Table
+                agregatTbody: document.getElementById('agregat-table-body'),
+                agregatTfoot: document.getElementById('agregat-table-foot'),
+                btnExportAgregat: document.getElementById('btn-export-agregat'),
+
+                // Detail Lists
+                detailSummaryContainer: document.getElementById('detail-summary-container'),
+                detailSummaryGrid: document.getElementById('detail-summary-grid'),
+                reportsGrid: document.getElementById('reports-grid'),
+                searchInput: document.getElementById('search-input'),
+                filterContainer: document.getElementById('filter-container'),
+                filterSelect: document.getElementById('filter-kecamatan'),
+                btnExportDetail: document.getElementById('btn-export-detail'),
+                noResults: document.getElementById('no-results'),
+
+                // Persiapan
+                persiapanSummaryContainer: document.getElementById('persiapan-summary-container'),
+                persiapanSummaryGrid: document.getElementById('persiapan-summary-grid'),
+                persiapanGrid: document.getElementById('persiapan-grid'),
+                searchPersiapan: document.getElementById('search-persiapan'),
+                filterPersiapanContainer: document.getElementById('filter-persiapan-container'),
+                filterPersiapanSelect: document.getElementById('filter-persiapan-kecamatan'),
+                btnExportPersiapan: document.getElementById('btn-export-persiapan'),
+                noResultsPersiapan: document.getElementById('no-results-persiapan'),
+
+                dateEl: document.getElementById('current-date'),
+                countKorwil: document.getElementById('count-korwil'),
+                countKecamatan: document.getElementById('count-kecamatan'),
+                countPersiapan: document.getElementById('count-persiapan'),
+                cardCounterKorwil: document.getElementById('card-counter-korwil'),
+                cardCounterKecamatan: document.getElementById('card-counter-kecamatan'),
+                cardCounterPersiapan: document.getElementById('card-counter-persiapan')
+            };
+
+            const API_URLS = {
+                bnbaKorwil: 'https://api.bandungkab.go.id/api/data/mbg---sppg',
+                bnbaKecamatan: 'https://api.bandungkab.go.id/api/data/pendataan-profil-sppg-aktif-di-kabupaten-bandung-oleh-kecamatan',
+                persiapanKecamatan: 'https://api.bandungkab.go.id/api/data/pendataan-profil-sppg-persiapan-di-kabupaten-bandung-oleh-kecamatan'
+            };
+
+            let state = {
+                rawData: { bnbaKorwil: [], bnbaKecamatan: [], persiapanKecamatan: [] },
+                fullMergedData: [],
+                displayData: [],
+                displayPersiapanData: [],
+                agregatDataCache: [] // Cache for table Agregat
+            };
+
+            // --- TAB LOGIC ---
+            function switchTab(tabName) {
+                const tabs = [
+                    { id: 'agregat', btn: els.btnTabAgregat, content: els.tabContentAgregat },
+                    { id: 'detail', btn: els.btnTabDetail, content: els.tabContentDetail },
+                    { id: 'persiapan', btn: els.btnTabPersiapan, content: els.tabContentPersiapan }
+                ];
+
+                tabs.forEach(t => {
+                    if (t.id === tabName) {
+                        t.btn.classList.add('text-accent', 'border-accent');
+                        t.btn.classList.remove('text-slate-500', 'border-transparent');
+                        t.content.classList.remove('hidden');
+                    } else {
+                        t.btn.classList.remove('text-accent', 'border-accent');
+                        t.btn.classList.add('text-slate-500', 'border-transparent');
+                        t.content.classList.add('hidden');
+                    }
+                });
+
+                if (tabName === 'persiapan') {
+                    els.cardCounterKorwil.classList.add('hidden');
+                    els.cardCounterKecamatan.classList.add('hidden');
+                    els.cardCounterPersiapan.classList.remove('hidden');
+                    els.cardCounterPersiapan.classList.add('flex');
+                } else {
+                    els.cardCounterKorwil.classList.remove('hidden');
+                    els.cardCounterKecamatan.classList.remove('hidden');
+                    els.cardCounterPersiapan.classList.add('hidden');
+                    els.cardCounterPersiapan.classList.remove('flex');
+                }
+            }
+            els.btnTabAgregat.addEventListener('click', () => switchTab('agregat'));
+            els.btnTabDetail.addEventListener('click', () => switchTab('detail'));
+            els.btnTabPersiapan.addEventListener('click', () => switchTab('persiapan'));
+
+            // --- DATE TIME ---
+            function updateDateTime() {
+                const now = new Date();
+                els.dateEl.textContent = now.toLocaleDateString('id-ID', {
+                    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
+                });
+            }
+            updateDateTime();
+
+            // --- DATA NORMALIZATION ---
+            function normalizeData(data, type) {
+                return data.map(item => {
+                    const d = item.detail || {};
+                    if (type === 'bnbaKorwil') {
+                        let alamatClean = d.alamat || '';
+                        const latIdx = alamatClean.indexOf('Lat:');
+                        if (latIdx > -1) alamatClean = alamatClean.substring(0, latIdx).trim();
+                        return {
+                            id: item.id,
+                            nama: d.nama || 'Tanpa Nama',
+                            kecamatan: (d.kecamatan || '').trim(),
+                            alamat: alamatClean,
+                            status: d.status || 'Unknown'
+                        };
+                    } else if (type === 'bnbaKecamatan') {
+                        return {
+                            id: item.id,
+                            nama: d.nama_sppg || 'Tanpa Nama',
+                            kecamatan: (d.kecamatan || '').trim(),
+                            alamat: d.alamat_lengkap_lokasi || '',
+                            status: d.status_sppg || 'Unknown'
+                        };
+                    } else if (type === 'persiapanKecamatan') {
+                        return {
+                            id: item.id,
+                            departmentNama: item.department_nama || '',
+                            createdBy: item.created_by || '',
+                            createdAt: item.created_at || '',
+                            tanggalLaporan: d.tanggal_laporan || '',
+                            namaLengkap: d.nama_lengkap || '',
+                            noHp: d.no_hp || '',
+                            namaSppg: d.nama_sppg || 'Tanpa Nama',
+                            namaMitra: d.nama_mitra_atau_yayasan || '-',
+                            kecamatan: (d.kecamatan || '').trim(),
+                            desa: d.desa || '',
+                            alamat: d.alamat_lengkap_lokasi || '',
+                            titikLokasi: d.titik_lokasi || '',
+                            namaKetuaSppg: d.nama_ketua_sppg || '-',
+                            noWhatsappKetua: d.no_whatsapp_ketua_sppg || '',
+                            suplaiMakanan: d.suplai_makanan || '-',
+                            totalProduksi: d.total_produksi || '0',
+                            keteranganTambahan: d.keterangan_tambahan || '-'
+                        };
+                    }
+                });
+            }
+
+            function normalizeText(str) {
+                return String(str || '').toLowerCase().trim()
+                    .replace(/sppg/g, '').replace(/[^\w\s]/gi, '').replace(/\s+/g, ' ').trim();
+            }
+
+            // Catatan: struktur status API sudah berubah (kolom "Aktif" & "Proses Persiapan" dihapus,
+            // digabung jadi "Belum Operasional"), tapi data lama masih memakai status lama.
+            // Maka status "Aktif" dan "Proses Persiapan" pada data lama dipetakan ke kategori belum_operasional.
+            function getStatusCategory(statusStr) {
+                if (!statusStr) return 'lainnya';
+                const s = statusStr.toLowerCase();
+                if (s.includes('henti')) return 'berhenti';
+                if (s.includes('belum')) return 'belum_operasional';
+                if (s.includes('operasi')) return 'beroperasi';
+                if (s.includes('aktif')) return 'belum_operasional';
+                if (s.includes('siap')) return 'belum_operasional';
+                return 'lainnya';
+            }
+
+            // --- AGREGAT TABLE LOGIC ---
+            function processAgregatData() {
+                const allKec = new Set([
+                    ...state.rawData.bnbaKorwil.map(d => d.kecamatan),
+                    ...state.rawData.bnbaKecamatan.map(d => d.kecamatan)
+                ]);
+                const kecList = Array.from(allKec).filter(k => k).sort();
+
+                const agregatData = [];
+
+                kecList.forEach(kec => {
+                    const kData = state.rawData.bnbaKorwil.filter(d => d.kecamatan === kec);
+                    const cData = state.rawData.bnbaKecamatan.filter(d => d.kecamatan === kec);
+
+                    const kCount = { beroperasi: 0, belum_operasional: 0, berhenti: 0, total: kData.length };
+                    kData.forEach(d => {
+                        const cat = getStatusCategory(d.status);
+                        if (kCount[cat] !== undefined) kCount[cat]++;
+                    });
+
+                    const cCount = { operasional: 0, belum_operasional: 0, berhenti: 0, total: cData.length };
+                    cData.forEach(d => {
+                        const cat = getStatusCategory(d.status);
+                        if (cat === 'beroperasi') cCount.operasional++;
+                        else if (cCount[cat] !== undefined) cCount[cat]++;
+                    });
+
+                    agregatData.push({
+                        kecamatan: kec,
+                        korwil: kCount,
+                        kec: cCount,
+                        selisih: kCount.total - cCount.total
+                    });
+                });
+
+                state.agregatDataCache = agregatData;
+                return agregatData;
+            }
+
+            function renderAgregatTable() {
+                const data = processAgregatData();
+
+                if (data.length === 0) {
+                    els.agregatTbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-slate-500">Tidak ada data untuk ditampilkan</td></tr>';
+                    els.agregatTfoot.innerHTML = '';
+                    return;
+                }
+
+                let html = '';
+                let tk_beroperasi = 0, tk_total = 0;
+                let tc_operasional = 0, tc_belum_operasional = 0, tc_berhenti = 0, tc_total = 0;
+                let t_selisih = 0;
+
+                data.forEach((row, idx) => {
+                    tk_beroperasi += row.korwil.beroperasi; tk_total += row.korwil.total;
+                    tc_operasional += row.kec.operasional; tc_belum_operasional += row.kec.belum_operasional; tc_berhenti += row.kec.berhenti; tc_total += row.kec.total;
+                    t_selisih += row.selisih;
+
+                    // Row styling based on differences
+                    const selisihClass = row.selisih === 0 ? 'text-slate-800' : (row.selisih > 0 ? 'text-amber-600 bg-amber-50/50' : 'text-red-600 bg-red-50/50');
+                    const selisihIndicator = row.selisih === 0 ? '' : (row.selisih > 0 ? '+' : '');
+
+                    html += `
+                    <tr class="hover:bg-slate-50 transition-colors border-b border-slate-200">
+                        <td class="px-4 py-2.5 border-r border-slate-200 text-center">${idx + 1}</td>
+                        <td class="px-4 py-2.5 border-r border-slate-200 font-medium text-slate-800">${row.kecamatan}</td>
+
+                        <td class="px-3 py-2.5 border-r border-slate-200 text-center">${row.korwil.beroperasi}</td>
+                        <td class="px-3 py-2.5 border-r border-slate-200 text-center font-bold bg-blue-50/30 text-blue-900">${row.korwil.total}</td>
+
+                        <td class="px-3 py-2.5 border-r border-slate-200 text-center">${row.kec.operasional}</td>
+                        <td class="px-3 py-2.5 border-r border-slate-200 text-center">${row.kec.belum_operasional}</td>
+                        <td class="px-3 py-2.5 border-r border-slate-200 text-center">${row.kec.berhenti}</td>
+                        <td class="px-3 py-2.5 border-r border-slate-200 text-center font-bold bg-emerald-50/30 text-emerald-900">${row.kec.total}</td>
+
+                        <td class="px-4 py-2.5 text-center font-bold ${selisihClass}">${selisihIndicator}${row.selisih}</td>
+                    </tr>`;
+                });
+
+                els.agregatTbody.innerHTML = html;
+
+                els.agregatTfoot.innerHTML = `
+                    <tr>
+                        <td colspan="2" class="px-4 py-3 border-r border-slate-300 text-right uppercase tracking-wider text-xs">Total Keseluruhan</td>
+
+                        <td class="px-3 py-3 border-r border-slate-300 text-center">${tk_beroperasi}</td>
+                        <td class="px-3 py-3 border-r border-slate-300 text-center bg-blue-100/50 text-blue-900 text-base">${tk_total}</td>
+
+                        <td class="px-3 py-3 border-r border-slate-300 text-center">${tc_operasional}</td>
+                        <td class="px-3 py-3 border-r border-slate-300 text-center">${tc_belum_operasional}</td>
+                        <td class="px-3 py-3 border-r border-slate-300 text-center">${tc_berhenti}</td>
+                        <td class="px-3 py-3 border-r border-slate-300 text-center bg-emerald-100/50 text-emerald-900 text-base">${tc_total}</td>
+
+                        <td class="px-4 py-3 text-center text-base ${t_selisih !== 0 ? 'text-red-600' : 'text-slate-800'}">${t_selisih > 0 ? '+' : ''}${t_selisih}</td>
+                    </tr>
+                `;
+            }
+
+            // --- DETAIL COMPARISON LOGIC ---
+            function createBnbaComparison(bnbaKorwil, bnbaKecamatan) {
+                const map = new Map();
+
+                bnbaKorwil.forEach(item => {
+                    const key = `KOR_${item.id}`;
+                    map.set(key, {
+                        kecamatan: item.kecamatan,
+                        nama: item.nama,
+                        korwil: item,
+                        kec: null
+                    });
+                });
+
+                bnbaKecamatan.forEach(item => {
+                    let matchedEntry = Array.from(map.values()).find(entry =>
+                        normalizeText(entry.nama) === normalizeText(item.nama) &&
+                        normalizeText(entry.kecamatan) === normalizeText(item.kecamatan) &&
+                        entry.kec === null
+                    );
+
+                    if (matchedEntry) {
+                        matchedEntry.kec = item;
+                    } else {
+                        const key = `KEC_${item.id}`;
+                        map.set(key, {
+                            kecamatan: item.kecamatan,
+                            nama: item.nama,
+                            korwil: null,
+                            kec: item
+                        });
+                    }
+                });
+
+                return Array.from(map.values()).sort((a, b) =>
+                    a.kecamatan.localeCompare(b.kecamatan) || a.nama.localeCompare(b.nama)
+                );
+            }
+
+            function renderBnbaComparisonList(data) {
+                els.noResults.classList.toggle('hidden', data.length > 0);
+                if (data.length === 0) { els.reportsGrid.innerHTML = ''; return; }
+
+                const rows = data.map((row, i) => {
+                    const kStatus = row.korwil?.status || '-';
+                    const cStatus = row.kec?.status || '-';
+                    const statusMismatch = kStatus.toLowerCase() !== cStatus.toLowerCase() && kStatus !== '-' && cStatus !== '-';
+                    const statusClass = statusMismatch ? "bg-red-50 text-red-700 border-red-200" : "bg-slate-50 text-slate-600 border-slate-200";
+
+                    return `
+            <div class="flex flex-col lg:flex-row border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                <!-- KORWIL -->
+                <div class="flex-1 p-5 border-b lg:border-b-0 lg:border-r border-slate-100 bg-white">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded bg-blue-50 text-blue-600 text-xs font-bold flex items-center justify-center shrink-0 shadow-sm">${i + 1}</span>
+                            <span class="text-xs font-bold text-blue-600 uppercase tracking-wide bg-blue-50/50 px-2 py-0.5 rounded border border-blue-100">${row.kecamatan}</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg text-[10px] uppercase font-bold tracking-wider border shadow-sm ${statusClass}">${kStatus}</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-800 mb-0.5 leading-tight">${row.korwil ? row.korwil.nama : '<span class="text-slate-400 italic">Data tidak di Korwil</span>'}</h4>
+                    ${row.korwil ? `<p class="text-[10px] text-slate-400 mb-2 font-mono">ID: ${row.korwil.id}</p>` : ''}
+                    <div class="flex items-start gap-2">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i>
+                        <p class="text-xs text-slate-500 leading-relaxed">${row.korwil ? row.korwil.alamat : '-'}</p>
+                    </div>
+                </div>
+                <!-- KECAMATAN -->
+                <div class="flex-1 p-5 bg-slate-50/30">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex items-center gap-2 invisible lg:visible">
+                            <span class="w-6 h-6 rounded bg-emerald-50 text-emerald-600 text-xs font-bold flex items-center justify-center shrink-0 shadow-sm">${i + 1}</span>
+                            <span class="text-xs font-bold text-emerald-600 uppercase tracking-wide bg-emerald-50/50 px-2 py-0.5 rounded border border-emerald-100">${row.kecamatan}</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg text-[10px] uppercase font-bold tracking-wider border shadow-sm ${statusClass}">${cStatus}</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-800 mb-0.5 leading-tight">${row.kec ? row.kec.nama : '<span class="text-slate-400 italic">Data tidak di Kecamatan</span>'}</h4>
+                    ${row.kec ? `<p class="text-[10px] text-slate-400 mb-2 font-mono">ID: ${row.kec.id}</p>` : ''}
+                    <div class="flex items-start gap-2">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i>
+                        <p class="text-xs text-slate-500 leading-relaxed">${row.kec ? row.kec.alamat : '-'}</p>
+                    </div>
+                </div>
+            </div>`;
+                }).join('');
+
+                els.reportsGrid.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-slide-up">
+            <div class="hidden lg:flex border-b border-slate-200 bg-slate-100/80 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <div class="flex-1 py-4 px-5 text-center border-r border-slate-200 text-blue-700 bg-blue-50/30">Data Versi Korwil</div>
+                <div class="flex-1 py-4 px-5 text-center text-emerald-700 bg-emerald-50/30">Data Versi Kecamatan</div>
+            </div>
+            <div class="divide-y divide-slate-100">${rows}</div>
+        </div>`;
+                lucide.createIcons();
+            }
+
+            // --- PERSIAPAN SPPG RENDER LOGIC ---
+            function renderPersiapanList(data) {
+                els.noResultsPersiapan.classList.toggle('hidden', data.length > 0);
+                if (data.length === 0) { els.persiapanGrid.innerHTML = ''; return; }
+
+                const cards = data.map((item, idx) => {
+                    return `
+            <div class="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="w-6 h-6 rounded bg-emerald-50 text-emerald-600 text-xs font-bold flex items-center justify-center shrink-0 shadow-sm">${idx + 1}</span>
+                            <span class="text-xs font-bold text-emerald-600 uppercase tracking-wide bg-emerald-50/50 px-2 py-0.5 rounded border border-emerald-100">${item.kecamatan || 'KAB BANDUNG'}</span>
+                            ${item.desa ? `<span class="text-xs font-semibold text-slate-500 uppercase tracking-wide bg-slate-50 px-2 py-0.5 rounded border border-slate-200">${item.desa}</span>` : ''}
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg text-[10px] uppercase font-bold tracking-wider bg-amber-50 text-amber-700 border border-amber-200 shadow-sm shrink-0">Persiapan</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-800 mb-0.5 leading-tight">${item.namaSppg}</h4>
+                    <p class="text-[10px] text-slate-400 mb-2 font-mono">ID: ${item.id} | ${item.namaMitra}</p>
+                    <div class="flex items-start gap-2">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i>
+                        <p class="text-xs text-slate-500 leading-relaxed">${item.alamat || '-'}</p>
+                    </div>
+                </div>
+            </div>`;
+                }).join('');
+
+                els.persiapanGrid.innerHTML = cards;
+                lucide.createIcons();
+            }
+
+            function filterAndRenderPersiapan() {
+                const term = els.searchPersiapan.value.toLowerCase().trim();
+                const filterKec = els.filterPersiapanSelect.value;
+
+                state.displayPersiapanData = state.rawData.persiapanKecamatan.filter(d => {
+                    const matchesSearch = d.namaSppg.toLowerCase().includes(term) ||
+                        d.namaMitra.toLowerCase().includes(term) ||
+                        d.kecamatan.toLowerCase().includes(term) ||
+                        d.desa.toLowerCase().includes(term) ||
+                        d.alamat.toLowerCase().includes(term) ||
+                        d.createdBy.toLowerCase().includes(term);
+
+                    const matchesKec = filterKec === "" || d.kecamatan === filterKec;
+                    return matchesSearch && matchesKec;
+                });
+
+                const totalPersiapan = filterKec === "" ? state.rawData.persiapanKecamatan.length : state.rawData.persiapanKecamatan.filter(d => d.kecamatan === filterKec).length;
+                els.countPersiapan.textContent = new Intl.NumberFormat('id-ID').format(totalPersiapan);
+
+                const currentPersiapanCounts = state.rawData.persiapanKecamatan.reduce((acc, curr) => {
+                    if (curr.kecamatan) {
+                        acc[curr.kecamatan] = (acc[curr.kecamatan] || 0) + 1;
+                    }
+                    return acc;
+                }, {});
+
+                renderPersiapanSummary(currentPersiapanCounts);
+                renderPersiapanList(state.displayPersiapanData);
+            }
+
+            function renderPersiapanSummary(counts) {
+                const keys = Object.keys(counts).sort();
+                if (keys.length === 0) { els.persiapanSummaryContainer.classList.add('hidden'); return; }
+                els.persiapanSummaryContainer.classList.remove('hidden');
+                els.persiapanSummaryGrid.innerHTML = keys.map(k => {
+                    const isActive = els.filterPersiapanSelect.value === k;
+                    return `
+            <button onclick="document.getElementById('filter-persiapan-kecamatan').value='${k}'; document.getElementById('filter-persiapan-kecamatan').dispatchEvent(new Event('change'));"
+                class="rekap-chip flex-shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border ${isActive ? 'bg-accent text-white border-accent' : 'bg-white border-slate-200 text-slate-600'} shadow-sm cursor-pointer snap-start">
+                <span class="text-sm font-semibold tracking-wide">${k}</span>
+                <span class="text-xs font-bold px-1.5 py-0.5 rounded-md ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-800'}">${counts[k]}</span>
+            </button>`;
+                }).join('');
+            }
+
+            function filterAndRender() {
+                const term = els.searchInput.value.toLowerCase();
+                const filterVal = els.filterSelect.value;
+
+                state.displayData = state.fullMergedData.filter(d => {
+                    const matchesSearch = d.nama.toLowerCase().includes(term) || d.kecamatan.toLowerCase().includes(term);
+                    const matchesFilter = filterVal === "" || d.kecamatan === filterVal;
+                    return matchesSearch && matchesFilter;
+                });
+
+                // Update Counters based on raw API length (not detail display length)
+                const totalKorwil = filterVal === "" ? state.rawData.bnbaKorwil.length : state.rawData.bnbaKorwil.filter(d => d.kecamatan === filterVal).length;
+                const totalKecamatan = filterVal === "" ? state.rawData.bnbaKecamatan.length : state.rawData.bnbaKecamatan.filter(d => d.kecamatan === filterVal).length;
+
+                els.countKorwil.textContent = new Intl.NumberFormat('id-ID').format(totalKorwil);
+                els.countKecamatan.textContent = new Intl.NumberFormat('id-ID').format(totalKecamatan);
+
+                const currentCounts = state.rawData.bnbaKorwil.reduce((acc, curr) => {
+                    acc[curr.kecamatan] = (acc[curr.kecamatan] || 0) + 1;
+                    return acc;
+                }, {});
+
+                renderDetailSummary(currentCounts);
+                renderBnbaComparisonList(state.displayData);
+            }
+
+            function renderDetailSummary(counts) {
+                const keys = Object.keys(counts).sort();
+                if (keys.length === 0) { els.detailSummaryContainer.classList.add('hidden'); return; }
+                els.detailSummaryContainer.classList.remove('hidden');
+                els.detailSummaryGrid.innerHTML = keys.map(k => {
+                    const isActive = els.filterSelect.value === k;
+                    return `
+            <button onclick="document.getElementById('filter-kecamatan').value='${k}'; document.getElementById('filter-kecamatan').dispatchEvent(new Event('change'));"
+                class="rekap-chip flex-shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border ${isActive ? 'bg-accent text-white border-accent' : 'bg-white border-slate-200 text-slate-600'} shadow-sm cursor-pointer snap-start">
+                <span class="text-sm font-semibold tracking-wide">${k}</span>
+                <span class="text-xs font-bold px-1.5 py-0.5 rounded-md ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-800'}">${counts[k]}</span>
+            </button>`;
+                }).join('');
+            }
+
+            // --- FETCH DATA ---
+            async function fetchData() {
+                els.reportsGrid.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-3 gap-6">' + Array(6).fill('<div class="bg-white h-48 rounded-2xl border border-slate-200 animate-pulse"></div>').join('') + '</div>';
+                els.persiapanGrid.innerHTML = Array(4).fill('<div class="bg-white h-48 rounded-2xl border border-slate-200 animate-pulse"></div>').join('');
+                try {
+                    const [resKorwil, resKecamatan, resPersiapan] = await Promise.all([
+                        fetch(API_URLS.bnbaKorwil).then(r => r.json()),
+                        fetch(API_URLS.bnbaKecamatan).then(r => r.json()),
+                        fetch(API_URLS.persiapanKecamatan).then(r => r.json())
+                    ]);
+
+                    state.rawData.bnbaKorwil = normalizeData(resKorwil.data || [], 'bnbaKorwil');
+                    state.rawData.bnbaKecamatan = normalizeData(resKecamatan.data || [], 'bnbaKecamatan');
+                    state.rawData.persiapanKecamatan = normalizeData(resPersiapan.data || [], 'persiapanKecamatan');
+
+                    state.fullMergedData = createBnbaComparison(state.rawData.bnbaKorwil, state.rawData.bnbaKecamatan);
+
+                    const kecamatans = [...new Set(state.fullMergedData.map(d => d.kecamatan))].sort();
+                    els.filterSelect.innerHTML = `<option value="">Semua Kecamatan</option>` + kecamatans.map(k => `<option value="${k}">${k}</option>`).join('');
+                    els.filterContainer.classList.remove('hidden');
+
+                    const kecamatansPersiapan = [...new Set(state.rawData.persiapanKecamatan.map(d => d.kecamatan).filter(k => k))].sort();
+                    els.filterPersiapanSelect.innerHTML = `<option value="">Semua Kecamatan</option>` + kecamatansPersiapan.map(k => `<option value="${k}">${k}</option>`).join('');
+                    els.filterPersiapanContainer.classList.remove('hidden');
+
+                    // Render Data
+                    renderAgregatTable();
+                    filterAndRender();
+                    filterAndRenderPersiapan();
+
+                } catch (err) {
+                    els.agregatTbody.innerHTML = `<tr><td colspan="9" class="p-8 text-red-600 text-center">Gagal memuat data agregat: ${err.message}</td></tr>`;
+                    els.reportsGrid.innerHTML = `<div class="p-8 bg-red-50 text-red-600 rounded-2xl text-center border border-red-200">Gagal memuat data detail komparasi: ${err.message}</div>`;
+                    els.persiapanGrid.innerHTML = `<div class="col-span-2 p-8 bg-red-50 text-red-600 rounded-2xl text-center border border-red-200">Gagal memuat data persiapan: ${err.message}</div>`;
+                }
+            }
+
+            // --- EXPORT LOGIC ---
+            function handleExport(type) {
+                let btn, exportData, fileName;
+                const dateStr = new Date().toISOString().slice(0, 10);
+
+                if (type === 'agregat') {
+                    btn = els.btnExportAgregat;
+                    if (state.agregatDataCache.length === 0) { alert('Data agregat kosong'); return; }
+
+                    exportData = state.agregatDataCache.map((row, idx) => ({
+                        'No': idx + 1,
+                        'Kecamatan': row.kecamatan,
+                        'Korwil - Beroperasi': row.korwil.beroperasi,
+                        'Korwil - TOTAL': row.korwil.total,
+                        'Kecamatan - Operasional': row.kec.operasional,
+                        'Kecamatan - Belum Operasional': row.kec.belum_operasional,
+                        'Kecamatan - Berhenti': row.kec.berhenti,
+                        'Kecamatan - TOTAL': row.kec.total,
+                        'Selisih Data Korwil dan Korcam': row.selisih
+                    }));
+                    fileName = `Rekap_Agregat_SPPG_${dateStr}.xlsx`;
+
+                } else if (type === 'detail') {
+                    btn = els.btnExportDetail;
+                    if (!state.displayData || state.displayData.length === 0) { alert('Tidak ada data detail untuk di-export.'); return; }
+
+                    exportData = state.displayData.map((row, idx) => ({
+                        'No': idx + 1,
+                        'Kecamatan': row.kecamatan,
+                        'Nama Unit (Versi Korwil)': row.korwil?.nama || 'TIDAK DITEMUKAN',
+                        'Alamat (Versi Korwil)': row.korwil?.alamat || '-',
+                        'Status (Versi Korwil)': row.korwil?.status || '-',
+                        'Nama Unit (Versi Kecamatan)': row.kec?.nama || 'TIDAK DITEMUKAN',
+                        'Alamat (Versi Kecamatan)': row.kec?.alamat || '-',
+                        'Status (Versi Kecamatan)': row.kec?.status || '-'
+                    }));
+                    fileName = els.filterSelect.value ? `Detail_SPPG_${els.filterSelect.value}_${dateStr}.xlsx` : `Detail_SPPG_Semua_${dateStr}.xlsx`;
+                } else if (type === 'persiapan') {
+                    btn = els.btnExportPersiapan;
+                    if (!state.displayPersiapanData || state.displayPersiapanData.length === 0) { alert('Tidak ada data persiapan untuk di-export.'); return; }
+
+                    exportData = state.displayPersiapanData.map((item, idx) => ({
+                        'No': idx + 1,
+                        'Kecamatan': item.kecamatan,
+                        'Desa': item.desa,
+                        'Nama SPPG': item.namaSppg,
+                        'Nama Mitra / Yayasan': item.namaMitra,
+                        'Alamat Lokasi': item.alamat,
+                        'Titik Lokasi': item.titikLokasi,
+                        'Nama Ketua SPPG': item.namaKetuaSppg,
+                        'No WA Ketua': item.noWhatsappKetua,
+                        'Suplai Makanan': item.suplaiMakanan,
+                        'Total Produksi': item.totalProduksi,
+                        'Keterangan Tambahan': item.keteranganTambahan,
+                        'Dibuat Oleh': item.createdBy || item.namaLengkap,
+                        'Tanggal Laporan': item.tanggalLaporan || item.createdAt
+                    }));
+                    fileName = els.filterPersiapanSelect.value ? `Persiapan_SPPG_${els.filterPersiapanSelect.value}_${dateStr}.xlsx` : `Persiapan_SPPG_Kab_Bandung_${dateStr}.xlsx`;
+                }
+
+                const originalText = btn.innerHTML;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Memproses...</span>`;
+                btn.disabled = true;
+
+                setTimeout(() => {
+                    try {
+                        const ws = XLSX.utils.json_to_sheet(exportData);
+                        const wb = XLSX.utils.book_new();
+                        XLSX.utils.book_append_sheet(wb, ws, "Sheet 1");
+                        XLSX.writeFile(wb, fileName);
+                    } catch (err) {
+                        alert('Gagal mengekspor data: ' + err.message);
+                    } finally {
+                        btn.innerHTML = originalText;
+                        lucide.createIcons();
+                        btn.disabled = false;
+                    }
+                }, 100);
+            }
+
+            els.btnExportAgregat.addEventListener('click', () => handleExport('agregat'));
+            els.btnExportDetail.addEventListener('click', () => handleExport('detail'));
+            els.btnExportPersiapan.addEventListener('click', () => handleExport('persiapan'));
+
+            els.searchInput.oninput = filterAndRender;
+            els.filterSelect.onchange = filterAndRender;
+            els.searchPersiapan.oninput = filterAndRenderPersiapan;
+            els.filterPersiapanSelect.onchange = filterAndRenderPersiapan;
+
+            // Initialization
+            fetchData();
+        });
+    </script>
+</body>
+
+</html>

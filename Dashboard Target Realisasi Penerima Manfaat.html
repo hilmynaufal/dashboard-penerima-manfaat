@@ -359,20 +359,10 @@ async function fetchWithTimeout(url, ms = TIMEOUT_MS) {
   } catch(e) { clearTimeout(tid); throw e; }
 }
 
-// Ambil semua halaman realisasi
-async function fetchAllRealisasi(setProgress) {
-  const first = await fetchWithTimeout(`${API_REALISASI}?page=1&per_page=1000`);
-  const total = first.total || first.data?.length || 0;
-  let all = [...(first.data || [])];
-  if (total > 1000) {
-    const pages = Math.ceil(total / 1000);
-    for (let p = 2; p <= pages; p++) {
-      setProgress && setProgress(`Memuat realisasi halaman ${p}/${pages}…`);
-      const r = await fetchWithTimeout(`${API_REALISASI}?page=${p}&per_page=1000`);
-      all = all.concat(r.data || []);
-    }
-  }
-  return all;
+// Ambil semua data realisasi sekaligus (API mengembalikan semua data dalam satu request)
+async function fetchAllRealisasi() {
+  const res = await fetchWithTimeout(API_REALISASI);
+  return res.data || [];
 }
 
 // Normalisasi satu record realisasi
@@ -606,7 +596,7 @@ function App() {
     try {
       const [targetRes, realisasiRaw] = await Promise.all([
         fetchWithTimeout(API_TARGET),
-        fetchAllRealisasi((msg) => setState(s => ({ ...s, msg }))),
+        fetchAllRealisasi(),
       ]);
       const target = (targetRes.data?.info || targetRes.data || []).map(row => ({
         ...row,
@@ -726,17 +716,40 @@ function App() {
   // Export CSV
   function exportCSV() {
     const header = ["No","Wilayah","Target","Realisasi","Selisih","Persentase"];
-    const colKeys = TARGET_COLS.map(c=>c.key);
-    const tHeader = TARGET_COLS.map(c=>`Target ${c.label}`);
-    const rHeader = TARGET_COLS.map(c=>`Real ${c.label}`);
     const rows2 = sorted.map(r => [
       r.No, r.Wilayah || r._wilayah,
       r._target, r._real, r._gap, pctFmt(r._pct),
     ]);
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([header, ...rows2]);
-    XLSX.utils.book_append_sheet(wb, ws, "Target-Realisasi");
-    XLSX.writeFile(wb, "target-realisasi-penerima-manfaat.xlsx");
+    XLSX.utils.book_append_sheet(wb, ws, "Per Wilayah");
+    XLSX.writeFile(wb, "target-realisasi-per-wilayah.xlsx");
+  }
+
+  function exportJenis() {
+    const wilayahLabel = filterWilayah === "__ALL__" ? "Semua Wilayah" : filterWilayah;
+    const header = ["Kode","Jenis Penerima","Grup","Target","Realisasi","Selisih","Persentase","Keterangan"];
+    const rows2 = jenisSummary.map(col => [
+      col.key,
+      col.label,
+      col.group,
+      col.tgt,
+      col.isUnmappable ? "N/A" : (col.rel ?? 0),
+      col.isUnmappable ? "N/A" : ((col.rel ?? 0) - col.tgt),
+      col.pct == null ? "N/A" : pctFmt(col.pct),
+      col.isUnmappable ? "KB/TPA/SPS tidak dapat dibedakan dari form SPPG" : "",
+    ]);
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([
+      [`Wilayah: ${wilayahLabel}`],
+      [],
+      header,
+      ...rows2,
+    ]);
+    // lebar kolom
+    ws["!cols"] = [8,20,14,12,12,12,12,45].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, "Per Jenis Penerima");
+    XLSX.writeFile(wb, `target-realisasi-per-jenis${filterWilayah !== "__ALL__" ? "-"+filterWilayah.toLowerCase() : ""}.xlsx`);
   }
 
   if (state.phase === "loading") {
@@ -950,8 +963,11 @@ function App() {
 
         {/* TAB: PER JENIS */}
         <div className={`tab-content${tab==="jenis"?" active":""}`}>
-          <div style={{marginBottom:12,fontSize:12,color:"var(--ink-3)"}}>
-            {filterWilayah !== "__ALL__" ? `Wilayah: ${filterWilayah}` : "Semua wilayah"} · Realisasi dipetakan dari form SPPG
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:12,flexWrap:"wrap"}}>
+            <div style={{fontSize:12,color:"var(--ink-3)"}}>
+              {filterWilayah !== "__ALL__" ? `Wilayah: ${filterWilayah}` : "Semua wilayah"} · Realisasi dipetakan dari form SPPG
+            </div>
+            <button className="export-btn" onClick={exportJenis}>{Ic.dl} Export Excel</button>
           </div>
           <div className="breakdown-grid">
             {jenisSummary.map(col => {
