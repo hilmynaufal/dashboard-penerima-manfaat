@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal MBG - Kabupaten Bandung</title>
+    <meta name="description" content="Dashboard Monitoring Data Makan Bergizi Gratis (MBG) Kabupaten Bandung.">
+
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Leaflet (Peta) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            /* --- Emerald Palette (Tetap dipertahankan untuk identitas "Bedas") --- */
+            --emerald-50: #ecfdf5;
+            --emerald-100: #d1fae5;
+            --emerald-200: #a7f3d0;
+            --emerald-300: #6ee7b7;
+            --emerald-400: #34d399;
+            --emerald-500: #10b981;
+            --emerald-600: #059669;
+            --emerald-700: #047857;
+            --emerald-800: #065f46;
+            --emerald-900: #064e3b;
+            --emerald-950: #022c22;
+
+            /* --- Functional Colors --- */
+            --primary: var(--emerald-600);
+            --primary-hover: var(--emerald-500);
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --surface-light: #ffffff;
+            --surface-dark: #0f172a;
+
+            /* --- Backgrounds --- */
+            --bg-gradient-light: linear-gradient(180deg, var(--emerald-50) 0%, #f0f9ff 100%);
+            --bg-gradient-dark: linear-gradient(180deg, var(--emerald-950) 0%, #020617 100%);
+
+            /* --- Glassmorphism --- */
+            --glass-bg-light: rgba(255, 255, 255, 0.85);
+            --glass-border-light: rgba(255, 255, 255, 0.5);
+            --glass-shadow-light: 0 4px 20px rgba(5, 150, 105, 0.08);
+
+            --glass-bg-dark: rgba(2, 44, 34, 0.7);
+            --glass-border-dark: rgba(52, 211, 153, 0.1);
+            --glass-shadow-dark: 0 4px 20px rgba(0, 0, 0, 0.4);
+
+            /* --- Typography --- */
+            --text-main-light: var(--emerald-950);
+            --text-sub-light: var(--emerald-800);
+            
+            --text-main-dark: var(--emerald-50);
+            --text-sub-dark: var(--emerald-200);
+
+            --radius-xl: 24px;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+        }
+
+        /* --- Reset & Base --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-gradient-light);
+            background-attachment: fixed;
+            color: var(--text-main-light);
+            min-height: 100vh;
+            transition: background 0.5s ease, color 0.5s ease;
+            padding-bottom: 120px;
+            overflow-x: hidden;
+        }
+
+        body.dark-theme {
+            background: var(--bg-gradient-dark);
+            color: var(--text-main-dark);
+        }
+
+        .page-wrapper {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* --- Header --- */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--emerald-100);
+            padding: 16px 0;
+            transition: all 0.3s ease;
+        }
+        .dark-theme .header {
+            background: rgba(2, 44, 34, 0.8);
+            border-bottom: 1px solid var(--emerald-900);
+        }
+
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+        
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-logo { width: 44px; height: 44px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1)); transition: transform 0.3s; }
+        .brand:hover .brand-logo { transform: rotate(10deg); }
+        .brand-text h1 { font-size: 18px; font-weight: 800; color: var(--emerald-900); letter-spacing: -0.02em; }
+        .brand-text p { font-size: 12px; font-weight: 600; color: var(--emerald-600); text-transform: uppercase; letter-spacing: 0.05em; }
+        
+        .dark-theme .brand-text h1 { color: var(--emerald-50); }
+        .dark-theme .brand-text p { color: var(--emerald-400); }
+
+        .theme-toggle {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--emerald-200);
+            background: var(--emerald-50);
+            color: var(--emerald-700);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .dark-theme .theme-toggle {
+            border-color: var(--emerald-800);
+            background: var(--emerald-950);
+            color: var(--emerald-300);
+        }
+        .theme-toggle:hover { transform: rotate(15deg); background: var(--emerald-100); }
+
+        /* --- Hero Status --- */
+        .hero-section { margin: 32px 0; }
+        .status-card {
+            position: relative;
+            background: linear-gradient(135deg, var(--emerald-800) 0%, var(--emerald-600) 100%);
+            border-radius: var(--radius-xl);
+            padding: 32px;
+            color: white;
+            overflow: hidden;
+            box-shadow: 0 20px 40px -10px rgba(5, 150, 105, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .status-pattern {
+            position: absolute; inset: 0;
+            background-image: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.3;
+        }
+
+        .status-info { position: relative; z-index: 2; }
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(4px);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .status-dot { width: 8px; height: 8px; background: #34d399; border-radius: 50%; box-shadow: 0 0 10px #34d399; animation: pulse 2s infinite; }
+        
+        .status-main { font-size: 32px; font-weight: 800; line-height: 1.1; margin-bottom: 4px; }
+        .status-sub { font-size: 14px; opacity: 0.9; font-weight: 500; }
+
+        .status-weather-icon {
+            font-size: 64px;
+            color: rgba(255,255,255,0.9);
+            filter: drop-shadow(0 4px 10px rgba(0,0,0,0.2));
+            animation: float 6s ease-in-out infinite;
+            width: 80px; height: 80px;
+        }
+
+        /* --- Search --- */
+        .search-box { position: relative; margin-bottom: 32px; }
+        .search-input {
+            width: 100%;
+            padding: 18px 24px 18px 56px;
+            border-radius: var(--radius-lg);
+            border: 2px solid transparent;
+            background: white;
+            font-size: 16px;
+            font-family: inherit;
+            color: var(--emerald-900);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            transition: all 0.3s;
+        }
+        .dark-theme .search-input {
+            background: var(--emerald-950);
+            color: white;
+            border: 1px solid var(--emerald-900);
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--emerald-500);
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+        }
+        .search-icon { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: var(--emerald-400); pointer-events: none; }
+
+        /* --- Sections & Cards --- */
+        .section-wrapper { margin-bottom: 40px; }
+        .section-header {
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 24px;
+            font-size: 14px; font-weight: 700; 
+            text-transform: uppercase; letter-spacing: 1px;
+            color: var(--emerald-700);
+        }
+        .dark-theme .section-header { color: var(--emerald-300); }
+        .section-line { flex: 1; height: 1px; background: var(--emerald-200); opacity: 0.5; }
+        .dark-theme .section-line { background: var(--emerald-800); }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .action-card {
+            background: var(--glass-bg-light);
+            border: 1px solid var(--glass-border-light);
+            border-radius: var(--radius-xl);
+            padding: 24px;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; flex-direction: column;
+            box-shadow: var(--glass-shadow-light);
+            position: relative;
+            overflow: hidden;
+            height: 100%;
+        }
+        .dark-theme .action-card {
+            background: var(--glass-bg-dark);
+            border-color: var(--glass-border-dark);
+            box-shadow: var(--glass-shadow-dark);
+        }
+        
+        .action-card::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), transparent);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .action-card:hover { transform: translateY(-8px); border-color: var(--emerald-400); }
+        .action-card:hover::before { opacity: 1; }
+
+        .card-icon {
+            width: 56px; height: 56px;
+            border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 20px;
+            font-size: 24px;
+            transition: transform 0.3s ease;
+            position: relative;
+            z-index: 1;
+        }
+        .action-card:hover .card-icon { transform: scale(1.1) rotate(5deg); }
+
+        /* Icon Variations */
+        .icon-green { background: var(--emerald-100); color: var(--emerald-700); }
+        .dark-theme .icon-green { background: var(--emerald-900); color: var(--emerald-300); }
+        
+        .icon-blue { background: #e0e7ff; color: #4338ca; } 
+        .dark-theme .icon-blue { background: #1e1b4b; color: #818cf8; }
+
+        .icon-orange { background: #fef3c7; color: #d97706; }
+        .dark-theme .icon-orange { background: #451a03; color: #fcd34d; }
+
+        .card-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; line-height: 1.3; position: relative; z-index: 1; }
+        .card-desc { font-size: 13px; color: var(--text-sub-light); line-height: 1.6; position: relative; z-index: 1; font-weight: 500; }
+        .dark-theme .card-desc { color: var(--text-sub-dark); }
+
+        /* --- Bottom Navigation --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 24px; left: 50%; transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            padding: 10px 24px;
+            border-radius: 100px;
+            display: flex; gap: 32px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            border: 1px solid var(--emerald-100);
+            z-index: 1000;
+        }
+        .dark-theme .bottom-nav {
+            background: rgba(2, 44, 34, 0.9);
+            border-color: var(--emerald-800);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-decoration: none; color: var(--text-sub-light);
+            font-size: 10px; font-weight: 600; gap: 4px;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .dark-theme .nav-item { color: var(--text-sub-dark); }
+        .nav-item i { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .nav-item.active { color: var(--emerald-600); }
+        .dark-theme .nav-item.active { color: var(--emerald-400); }
+        .nav-item.active i { transform: translateY(-4px); }
+        .nav-item.active::after {
+            content: ''; position: absolute; bottom: -4px; width: 4px; height: 4px;
+            background: currentColor; border-radius: 50%;
+        }
+
+        /* --- Statistik --- */
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+        .stat-card {
+            background: var(--glass-bg-light);
+            border: 1px solid var(--glass-border-light);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            box-shadow: var(--glass-shadow-light);
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .dark-theme .stat-card { background: var(--glass-bg-dark); border-color: var(--glass-border-dark); box-shadow: var(--glass-shadow-dark); }
+        .stat-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+        .stat-value { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+        .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-sub-light); margin-top: 2px; }
+        .dark-theme .stat-label { color: var(--text-sub-dark); }
+        .stat-sub { font-size: 11.5px; color: var(--text-sub-light); font-weight: 600; }
+        .dark-theme .stat-sub { color: var(--text-sub-dark); }
+
+        .icon-pink { background: #fce7f3; color: #be185d; }
+        .dark-theme .icon-pink { background: #500724; color: #f9a8d4; }
+        .icon-violet { background: #ede9fe; color: #6d28d9; }
+        .dark-theme .icon-violet { background: #2e1065; color: #c4b5fd; }
+        .icon-sky { background: #e0f2fe; color: #0369a1; }
+        .dark-theme .icon-sky { background: #082f49; color: #7dd3fc; }
+
+        /* --- Peta --- */
+        .map-card {
+            background: var(--glass-bg-light);
+            border: 1px solid var(--glass-border-light);
+            border-radius: var(--radius-xl);
+            padding: 24px;
+            box-shadow: var(--glass-shadow-light);
+        }
+        .dark-theme .map-card { background: var(--glass-bg-dark); border-color: var(--glass-border-dark); box-shadow: var(--glass-shadow-dark); }
+        .map-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .map-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+        .map-note { font-size: 12px; color: var(--text-sub-light); font-weight: 600; margin-top: 2px; }
+        .dark-theme .map-note { color: var(--text-sub-dark); }
+        .map-legend { display: flex; flex-wrap: wrap; gap: 14px; }
+        .map-legend span { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--text-sub-light); }
+        .dark-theme .map-legend span { color: var(--text-sub-dark); }
+        .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+        #sppg-map { height: 420px; border-radius: var(--radius-lg); overflow: hidden; }
+
+        /* --- Capaian Target vs Realisasi --- */
+        .tr-grid { display: grid; grid-template-columns: 1fr; gap: 22px; margin-top: 4px; }
+        @media (min-width: 860px) { .tr-grid { grid-template-columns: 1fr 1fr; } }
+        .tr-group-title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 800; margin-bottom: 10px; }
+        .tr-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+        .tr-label { width: 78px; flex: none; font-size: 11.5px; font-weight: 700; color: var(--text-sub-light); }
+        .dark-theme .tr-label { color: var(--text-sub-dark); }
+        .tr-track { flex: 1; height: 8px; border-radius: 99px; background: rgba(16,185,129,0.12); overflow: hidden; }
+        .dark-theme .tr-track { background: rgba(52,211,153,0.14); }
+        .tr-fill { height: 100%; border-radius: 99px; transition: width .4s ease; }
+        .tr-nums { width: 112px; flex: none; text-align: right; font-size: 11px; font-weight: 600; color: var(--text-sub-light); }
+        .dark-theme .tr-nums { color: var(--text-sub-dark); }
+        .tr-pct { width: 54px; flex: none; text-align: right; font-size: 12px; font-weight: 800; }
+
+        .tr-tabs { display: flex; gap: 4px; background: var(--emerald-50); padding: 4px; border-radius: 999px; flex: none; }
+        .dark-theme .tr-tabs { background: var(--emerald-950); }
+        .tr-tab { border: none; background: transparent; padding: 7px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: var(--text-sub-light); cursor: pointer; transition: all .2s; white-space: nowrap; font-family: inherit; }
+        .dark-theme .tr-tab { color: var(--text-sub-dark); }
+        .tr-tab.active { background: var(--emerald-600); color: #fff; }
+        .dark-theme .tr-tab.active { background: var(--emerald-500); color: var(--emerald-950); }
+
+        .tr-kec-list { max-height: 480px; overflow-y: auto; margin-top: 4px; padding-right: 6px; }
+        .tr-kec-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-top: 1px solid var(--emerald-100); }
+        .dark-theme .tr-kec-row { border-color: var(--emerald-900); }
+        .tr-kec-row:first-child { border-top: none; }
+        .tr-kec-name { width: 128px; flex: none; font-size: 12px; font-weight: 700; }
+
+        /* --- Detail Modal --- */
+        .detail-overlay {
+            position: fixed; inset: 0; z-index: 2000;
+            background: rgba(2, 20, 15, 0.5);
+            backdrop-filter: blur(3px);
+            display: flex; align-items: flex-end; justify-content: center;
+            opacity: 0; pointer-events: none;
+            transition: opacity .25s ease;
+        }
+        .detail-overlay.open { opacity: 1; pointer-events: auto; }
+        .detail-panel {
+            width: 100%; max-width: 440px;
+            background: var(--surface-light);
+            border-radius: 24px 24px 0 0;
+            padding: 28px 24px 32px;
+            box-shadow: 0 -20px 50px rgba(0,0,0,.2);
+            transform: translateY(24px);
+            transition: transform .3s cubic-bezier(0.2,0.8,0.2,1);
+            max-height: 82vh; overflow-y: auto;
+        }
+        .dark-theme .detail-panel { background: var(--emerald-950); border: 1px solid var(--emerald-900); }
+        .detail-overlay.open .detail-panel { transform: translateY(0); }
+        .detail-close {
+            width: 36px; height: 36px; border-radius: 50%;
+            border: 1px solid var(--emerald-200); background: var(--emerald-50); color: var(--emerald-700);
+            display: flex; align-items: center; justify-content: center; cursor: pointer; float: right;
+        }
+        .dark-theme .detail-close { border-color: var(--emerald-800); background: var(--emerald-900); color: var(--emerald-300); }
+        .detail-badge {
+            display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px;
+            font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 14px;
+        }
+        .detail-title { font-size: 19px; font-weight: 800; margin-bottom: 4px; clear: both; line-height: 1.3; }
+        .detail-sub { font-size: 12.5px; font-weight: 600; color: var(--text-sub-light); margin-bottom: 18px; }
+        .dark-theme .detail-sub { color: var(--text-sub-dark); }
+        .detail-row { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--emerald-100); }
+        .dark-theme .detail-row { border-color: var(--emerald-900); }
+        .detail-row i { color: var(--emerald-500); flex: none; margin-top: 2px; }
+        .detail-row-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--text-sub-light); margin-bottom: 2px; }
+        .dark-theme .detail-row-label { color: var(--text-sub-dark); }
+        .detail-row-value { font-size: 13.5px; font-weight: 600; }
+        .detail-maplink {
+            margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px; border-radius: var(--radius-md); background: var(--emerald-600); color: #fff;
+            font-weight: 700; font-size: 13px; text-decoration: none;
+        }
+        .detail-maplink:hover { background: var(--emerald-500); }
+        .detail-suplai-text {
+            font-size: 11.5px; line-height: 1.7; white-space: pre-line;
+            max-height: 180px; overflow-y: auto;
+            background: var(--emerald-50); border-radius: var(--radius-md); padding: 12px;
+            color: var(--text-main-light);
+        }
+        .dark-theme .detail-suplai-text { background: rgba(16, 185, 129, 0.08); color: var(--text-main-dark); }
+        .detail-row-value a { color: var(--emerald-600); font-weight: 700; text-decoration: none; }
+        .dark-theme .detail-row-value a { color: var(--emerald-400); }
+        @media (min-width: 640px) {
+            .detail-overlay { align-items: center; }
+            .detail-panel { border-radius: 24px; }
+        }
+
+        /* --- Animations --- */
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); } 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+
+        [data-animate] { opacity: 0; transform: translateY(20px); transition: 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .is-visible { opacity: 1; transform: translateY(0); }
+
+        @media (min-width: 768px) {
+            .bottom-nav { display: none; }
+            body { padding-bottom: 40px; }
+        }
+    </style>
+</head>
+<body class="light-theme">
+
+    <header class="header">
+        <div class="page-wrapper">
+            <div class="header-content">
+                <div class="brand">
+                    <img src="https://aplikasi.bandungkab.go.id/frontend/assets/images/new/logo-bedas.png" alt="Logo Bedas" class="brand-logo" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Lambang_Kabupaten_Bandung.svg/120px-Lambang_Kabupaten_Bandung.svg.png'">
+                    <div class="brand-text">
+                        <h1>Portal MBG</h1>
+                        <p>Makan Bergizi Gratis</p>
+                    </div>
+                </div>
+                <button class="theme-toggle" id="theme-toggle" aria-label="Ganti Tema">
+                    <i data-lucide="moon" size="20"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-wrapper">
+        
+        <!-- Hero Section -->
+        <section class="hero-section animated-item" data-animate>
+            <div class="status-card">
+                <div class="status-pattern"></div>
+                <div class="status-info">
+                    <div class="status-badge"><span class="status-dot"></span> Sistem Informasi</div>
+                    <div class="status-main">PORTAL MBG BEDAS</div>
+                    <div class="status-sub">Pemantauan Program Makan Bergizi Gratis Kab. Bandung</div>
+                </div>
+                <div class="status-icon">
+                    <i data-lucide="utensils" class="status-weather-icon"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Statistik -->
+        <div id="statistik" class="section-wrapper">
+            <div class="section-header animated-item" data-animate style="transition-delay: 120ms;">
+                <i data-lucide="bar-chart-3" size="18"></i> Statistik Program
+                <div class="section-line"></div>
+            </div>
+            <div class="stat-grid animated-item" data-animate style="transition-delay: 140ms;">
+                <div class="stat-card">
+                    <div class="stat-icon icon-green"><i data-lucide="building-2" size="18"></i></div>
+                    <div>
+                        <div class="stat-value" id="stat-sppg-beroperasi">…</div>
+                        <div class="stat-label">SPPG Beroperasi</div>
+                    </div>
+                    <div class="stat-sub" id="stat-sppg-beroperasi-sub"></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-violet"><i data-lucide="clipboard-list" size="18"></i></div>
+                    <div>
+                        <div class="stat-value" id="stat-sppg-persiapan">…</div>
+                        <div class="stat-label">SPPG Persiapan</div>
+                    </div>
+                    <div class="stat-sub">Pendataan kecamatan</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-orange"><i data-lucide="graduation-cap" size="18"></i></div>
+                    <div>
+                        <div class="stat-value" id="stat-sekolah">…</div>
+                        <div class="stat-label">Sekolah Terdata</div>
+                    </div>
+                    <div class="stat-sub" id="stat-sekolah-sub"></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-pink"><i data-lucide="baby" size="18"></i></div>
+                    <div>
+                        <div class="stat-value" id="stat-posyandu">…</div>
+                        <div class="stat-label">Posyandu Terdata</div>
+                    </div>
+                    <div class="stat-sub" id="stat-posyandu-sub"></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-blue"><i data-lucide="store" size="18"></i></div>
+                    <div>
+                        <div class="stat-value" id="stat-sppg-survey">…</div>
+                        <div class="stat-label">Laporan SPPG</div>
+                    </div>
+                    <div class="stat-sub" id="stat-sppg-survey-sub"></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-sky"><i data-lucide="target" size="18"></i></div>
+                    <div>
+                        <div class="stat-value" id="stat-capaian">…</div>
+                        <div class="stat-label">Capaian Target</div>
+                    </div>
+                    <div class="stat-sub" id="stat-capaian-sub">Rata-rata Kab. Bandung</div>
+                </div>
+            </div>
+
+            <!-- Rincian Capaian Target vs Realisasi -->
+            <div class="map-card animated-item" data-animate style="transition-delay: 200ms; margin-top: 20px;">
+                <div class="map-head">
+                    <div>
+                        <div class="map-title"><i data-lucide="pie-chart" size="18"></i> Capaian Target vs Realisasi</div>
+                        <div class="map-note" id="tr-note">Akumulasi seluruh Kabupaten Bandung, per jenis kelompok penerima manfaat.</div>
+                    </div>
+                    <div class="tr-tabs">
+                        <button type="button" class="tr-tab active" data-tr-tab="jenis">Per Jenis Kelompok</button>
+                        <button type="button" class="tr-tab" data-tr-tab="kecamatan">Per Kecamatan</button>
+                    </div>
+                </div>
+                <div id="target-realisasi-body" class="tr-grid"></div>
+                <div id="target-realisasi-kecamatan" class="tr-kec-list" style="display:none"></div>
+            </div>
+        </div>
+
+        <!-- Peta -->
+        <div id="peta" class="section-wrapper">
+            <div class="section-header animated-item" data-animate style="transition-delay: 160ms;">
+                <i data-lucide="map" size="18"></i> Peta Sebaran SPPG
+                <div class="section-line"></div>
+            </div>
+            <div class="map-card animated-item" data-animate style="transition-delay: 180ms;">
+                <div class="map-head">
+                    <div>
+                        <div class="map-title"><i data-lucide="map-pin" size="18"></i> Lokasi Unit SPPG</div>
+                        <div class="map-note" id="map-note">Memuat titik koordinat...</div>
+                    </div>
+                    <div class="map-legend">
+                        <span><span class="legend-dot" style="background:#10b981"></span>Beroperasi</span>
+                        <span><span class="legend-dot" style="background:#f59e0b"></span>Belum Operasional</span>
+                        <span><span class="legend-dot" style="background:#ef4444"></span>Berhenti</span>
+                        <span><span class="legend-dot" style="background:#7a52d6"></span>Tahap Persiapan</span>
+                    </div>
+                </div>
+                <div id="sppg-map"></div>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <div class="search-box animated-item" data-animate style="transition-delay: 100ms;">
+            <i data-lucide="search" class="search-icon"></i>
+            <input type="text" id="menu-search" class="search-input" placeholder="Cari laporan atau data penerima manfaat...">
+        </div>
+
+        <!-- Section 1: Data SPPG -->
+        <div id="data-sppg" class="section-wrapper">
+            <div class="section-header animated-item" data-animate style="transition-delay: 150ms;">
+                <i data-lucide="pie-chart" size="18"></i> Data Laporan SPPG
+                <div class="section-line"></div>
+            </div>
+            <div class="card-grid">
+                
+                <!-- Dashboard SPPG -->
+                <a href="https://aplikasi.bandungkab.go.id/publik/dashboard-mbg-laporan-selisih-sppg-v2" target="_blank" class="action-card animated-item" data-animate style="transition-delay: 200ms;">
+                    <div class="card-icon icon-green"><i data-lucide="file-spreadsheet"></i></div>
+                    <div class="card-title">Laporan Selisih SPPG v2</div>
+                    <div class="card-desc">Akses dashboard utama untuk pemantauan data rekapitulasi dan selisih pelaporan SPPG.</div>
+                </a>
+
+            </div>
+        </div>
+
+        <!-- Section 2: Data Penerima Manfaat -->
+        <div id="penerima-manfaat" class="section-wrapper">
+            <div class="section-header animated-item" data-animate style="transition-delay: 250ms;">
+                <i data-lucide="users" size="18"></i> Survey Penerima Manfaat
+                <div class="section-line"></div>
+            </div>
+            <div class="card-grid">
+                
+                <!-- Posyandu -->
+                <a href="https://aplikasi.bandungkab.go.id/publik/dashboard-survey-penerima-manfaat-mbg-oleh-posyandu" target="_blank" class="action-card animated-item" data-animate style="transition-delay: 300ms;">
+                    <div class="card-icon icon-blue"><i data-lucide="baby"></i></div>
+                    <div class="card-title">Survey Posyandu</div>
+                    <div class="card-desc">Laporan dan data hasil survey penerima manfaat program MBG oleh Posyandu.</div>
+                </a>
+                
+                <!-- SPPG -->
+                <a href="https://aplikasi.bandungkab.go.id/publik/dashboard-survey-penerima-manfaat-mbg-oleh-sppg" target="_blank" class="action-card animated-item" data-animate style="transition-delay: 350ms;">
+                    <div class="card-icon icon-green"><i data-lucide="store"></i></div>
+                    <div class="card-title">Survey SPPG</div>
+                    <div class="card-desc">Laporan dan data hasil survey penerima manfaat program MBG oleh instansi SPPG.</div>
+                </a>
+                
+                <!-- Sekolah -->
+                <a href="https://aplikasi.bandungkab.go.id/publik/dashboard-survey-penerima-manfaat-mbg-oleh-sekolah" target="_blank" class="action-card animated-item" data-animate style="transition-delay: 400ms;">
+                    <div class="card-icon icon-orange"><i data-lucide="graduation-cap"></i></div>
+                    <div class="card-title">Survey Sekolah</div>
+                    <div class="card-desc">Laporan dan data hasil survey penerima manfaat program MBG di tingkat Sekolah.</div>
+                </a>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bottom Nav (Untuk Mobile) -->
+    <nav class="bottom-nav">
+        <a href="#" class="nav-item active" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+            <i data-lucide="home" size="20"></i>
+            <span>Beranda</span>
+        </a>
+        <a href="#statistik" class="nav-item">
+            <i data-lucide="bar-chart-3" size="20"></i>
+            <span>Statistik</span>
+        </a>
+        <a href="#peta" class="nav-item">
+            <i data-lucide="map" size="20"></i>
+            <span>Peta</span>
+        </a>
+        <a href="#data-sppg" class="nav-item">
+            <i data-lucide="pie-chart" size="20"></i>
+            <span>SPPG</span>
+        </a>
+        <a href="#penerima-manfaat" class="nav-item">
+            <i data-lucide="users" size="20"></i>
+            <span>Penerima</span>
+        </a>
+    </nav>
+
+    <!-- Detail SPPG Modal -->
+    <div class="detail-overlay" id="detail-overlay">
+        <div class="detail-panel" id="detail-panel">
+            <button class="detail-close" id="detail-close" aria-label="Tutup"><i data-lucide="x" size="16"></i></button>
+            <span class="detail-badge" id="detail-badge"></span>
+            <div class="detail-title" id="detail-title">-</div>
+            <div class="detail-sub" id="detail-sub">-</div>
+            <div class="detail-row">
+                <i data-lucide="map-pin" size="16"></i>
+                <div>
+                    <div class="detail-row-label">Alamat</div>
+                    <div class="detail-row-value" id="detail-alamat">-</div>
+                </div>
+            </div>
+            <div class="detail-row" id="detail-row-mitra" style="display:none">
+                <i data-lucide="users" size="16"></i>
+                <div>
+                    <div class="detail-row-label">Mitra / Yayasan</div>
+                    <div class="detail-row-value" id="detail-mitra">-</div>
+                </div>
+            </div>
+            <div class="detail-row" id="detail-row-ketua" style="display:none">
+                <i data-lucide="user" size="16"></i>
+                <div>
+                    <div class="detail-row-label">Ketua SPPG</div>
+                    <div class="detail-row-value" id="detail-ketua">-</div>
+                </div>
+            </div>
+            <div class="detail-row" id="detail-row-produksi" style="display:none">
+                <i data-lucide="utensils" size="16"></i>
+                <div>
+                    <div class="detail-row-label">Total Produksi</div>
+                    <div class="detail-row-value" id="detail-produksi">-</div>
+                </div>
+            </div>
+            <div id="detail-suplai-block" style="display:none; margin-top:14px;">
+                <div class="detail-row-label" style="margin-bottom:6px;">Rincian Sasaran / Suplai Makanan</div>
+                <div id="detail-suplai" class="detail-suplai-text"></div>
+            </div>
+            <a href="#" target="_blank" rel="noopener" class="detail-maplink" id="detail-maplink">
+                <i data-lucide="navigation" size="15"></i> Buka di Google Maps
+            </a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            lucide.createIcons();
+
+            let leafletMap = null, markerLayer = null, tileLight = null, tileDark = null;
+            function syncMapTheme(theme) {
+                if (!leafletMap) return;
+                const wantDark = theme === 'dark';
+                if (wantDark) { if (leafletMap.hasLayer(tileLight)) leafletMap.removeLayer(tileLight); if (!leafletMap.hasLayer(tileDark)) tileDark.addTo(leafletMap); }
+                else { if (leafletMap.hasLayer(tileDark)) leafletMap.removeLayer(tileDark); if (!leafletMap.hasLayer(tileLight)) tileLight.addTo(leafletMap); }
+            }
+
+            // --- Theme Handling ---
+            const themeBtn = document.getElementById('theme-toggle');
+            const body = document.body;
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            
+            function setTheme(theme) {
+                body.className = theme + '-theme';
+                const icon = theme === 'light' ? 'moon' : 'sun';
+                themeBtn.innerHTML = `<i data-lucide="${icon}" size="20"></i>`;
+                lucide.createIcons();
+                localStorage.setItem('theme', theme);
+                syncMapTheme(theme);
+            }
+
+            setTheme(savedTheme);
+
+            themeBtn.addEventListener('click', () => {
+                const newTheme = body.classList.contains('light-theme') ? 'dark' : 'light';
+                setTheme(newTheme);
+            });
+
+            // --- Animations ---
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('[data-animate]').forEach(el => observer.observe(el));
+
+            // --- Search & Filter ---
+            const searchInput = document.getElementById('menu-search');
+            searchInput.addEventListener('input', function(e) {
+                const term = e.target.value.toLowerCase();
+                const cards = document.querySelectorAll('.action-card');
+                const sections = [
+                    document.getElementById('data-sppg'),
+                    document.getElementById('penerima-manfaat')
+                ];
+
+                cards.forEach(card => {
+                    const text = card.textContent.toLowerCase();
+                    if(text.includes(term)) {
+                        card.style.display = 'flex';
+                        card.classList.remove('is-visible');
+                        setTimeout(() => card.classList.add('is-visible'), 50);
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+
+                sections.forEach(section => {
+                    if(!section) return;
+                    const cardsInSec = section.querySelectorAll('.action-card');
+                    const hasVisible = Array.from(cardsInSec).some(c => c.style.display !== 'none');
+                    section.style.display = hasVisible ? 'block' : 'none';
+                });
+            });
+
+            // --- Nav Active State & Smooth Scroll ---
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    const href = this.getAttribute('href');
+                    if (href.startsWith('#') && href.length > 1) {
+                        e.preventDefault();
+                        navItems.forEach(l => l.classList.remove('active'));
+                        this.classList.add('active');
+                        const target = document.querySelector(href);
+                        if(target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            });
+
+            // ============ Statistik & Peta SPPG ============
+            const fmtN = (n) => (n || 0).toLocaleString('id-ID');
+            function toNum(v) { const n = typeof v === 'number' ? v : parseInt(String(v || 0).replace(/[^\d-]/g, ''), 10); return isNaN(n) ? 0 : n; }
+
+            const API = {
+                korwil: 'https://api.bandungkab.go.id/api/data/mbg---sppg',
+                persiapan: 'https://api.bandungkab.go.id/api/data/pendataan-profil-sppg-persiapan-di-kabupaten-bandung-oleh-kecamatan',
+                profilKecamatan: 'https://api.bandungkab.go.id/api/data/pendataan-profil-sppg-aktif-di-kabupaten-bandung-oleh-kecamatan',
+                sekolah: 'https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-sekolah',
+                posyandu: 'https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-posyandu',
+                sppgSurvey: 'https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-sppg',
+                target: 'https://aplikasi.bandungkab.go.id/api/data-penerima-manfaat-mbg',
+            };
+
+            function normalizeText(str) {
+                return String(str || '').toLowerCase().trim().replace(/sppg/g, '').replace(/[^\w\s]/gi, '').replace(/\s+/g, ' ').trim();
+            }
+            function escHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+            const JENIS_TO_TARGET = {
+                'Pendidikan Anak Usia Dini': 'PAUD', 'Taman Kanak-Kanak': 'TK', 'Raudhatul Athfal': 'RA',
+                'Sekolah Dasar (Kelas 1–3)': 'SD', 'Sekolah Dasar (Kelas 4–6)': 'SD',
+                'Sekolah Rakyat Setara SD Kelas 1–3': 'SD', 'Sekolah Rakyat Setara SD Kelas 4–6': 'SD',
+                'Madrasah Ibtidaiyah (Kelas 1–3)': 'MI', 'Madrasah Ibtidaiyah (Kelas 4–6)': 'MI',
+                'Sekolah Menengah Pertama': 'SMP', 'Sekolah Rakyat Setara SMP': 'SMP', 'Madrasah Tsanawiyah': 'MTs',
+                'Sekolah Menengah Atas': 'SMA', 'Sekolah Rakyat Setara SMA': 'SMA',
+                'Madrasah Aliyah': 'MA', 'Madrasah Aliyah Kejuruan': 'MA', 'Sekolah Menengah Kejuruan': 'SMK',
+                'Sekolah Luar Biasa': 'SLB', 'Pusat Kegiatan Belajar Masyarakat': 'PKBM', 'Pondok Pesantren': 'PESANTREN',
+                'Bawah Lima Tahun': 'BALITA', 'Bawah Tiga Tahun': 'BALITA', 'Ibu Hamil': 'BUMIL', 'Ibu Menyusui': 'BUSUI',
+            };
+            const TARGET_COLS = [
+                { key: 'PAUD', label: 'PAUD (+KB/TPA/SPS)', group: 'PAUD' },
+                { key: 'TK', label: 'TK', group: 'PAUD' },
+                { key: 'RA', label: 'RA', group: 'PAUD' },
+                { key: 'SD', label: 'SD', group: 'Pendidikan Dasar' },
+                { key: 'MI', label: 'MI', group: 'Pendidikan Dasar' },
+                { key: 'SMP', label: 'SMP', group: 'Pendidikan Menengah' },
+                { key: 'MTs', label: 'MTs', group: 'Pendidikan Menengah' },
+                { key: 'SMA', label: 'SMA', group: 'Pendidikan Menengah' },
+                { key: 'MA', label: 'MA', group: 'Pendidikan Menengah' },
+                { key: 'SMK', label: 'SMK', group: 'Pendidikan Menengah' },
+                { key: 'SLB', label: 'SLB', group: 'Khusus & Nonformal' },
+                { key: 'PKBM', label: 'PKBM', group: 'Khusus & Nonformal' },
+                { key: 'PESANTREN', label: 'Pesantren', group: 'Khusus & Nonformal' },
+                { key: 'BALITA', label: 'Balita', group: 'Ibu & Anak' },
+                { key: 'BUMIL', label: 'Bumil', group: 'Ibu & Anak' },
+                { key: 'BUSUI', label: 'Busui', group: 'Ibu & Anak' },
+            ];
+            const GROUP_ORDER = ['PAUD', 'Pendidikan Dasar', 'Pendidikan Menengah', 'Khusus & Nonformal', 'Ibu & Anak'];
+            const GROUP_COLOR = { 'PAUD': '#22c55e', 'Pendidikan Dasar': '#2563c9', 'Pendidikan Menengah': '#7a52d6', 'Khusus & Nonformal': '#e0911f', 'Ibu & Anak': '#d63384' };
+            function ratioClass(ratio) {
+                if (ratio == null) return 'none';
+                if (ratio > 1) return 'over';
+                if (ratio >= 0.8) return 'hi';
+                if (ratio >= 0.4) return 'mid';
+                return 'lo';
+            }
+            const RATIO_COLOR = { over: '#7a52d6', hi: '#10b981', mid: '#f59e0b', lo: '#ef4444', none: '#cbd5e1' };
+
+            function getStatusCategory(statusStr) {
+                if (!statusStr) return 'lainnya';
+                const s = statusStr.toLowerCase();
+                if (s.includes('henti')) return 'berhenti';
+                if (s.includes('belum')) return 'belum_operasional';
+                if (s.includes('operasi')) return 'beroperasi';
+                if (s.includes('aktif')) return 'belum_operasional';
+                if (s.includes('siap')) return 'belum_operasional';
+                return 'lainnya';
+            }
+            const STATUS_META = {
+                beroperasi: { label: 'Beroperasi', color: '#10b981' },
+                belum_operasional: { label: 'Belum Operasional', color: '#f59e0b' },
+                berhenti: { label: 'Berhenti', color: '#ef4444' },
+                lainnya: { label: 'Status Lainnya', color: '#94a3b8' },
+            };
+            const PERSIAPAN_COLOR = '#7a52d6';
+
+            function parseLatLonPair(str) {
+                if (!str) return [null, null];
+                const parts = String(str).split(',').map(s => parseFloat(s.trim()));
+                if (parts.length === 2 && isFinite(parts[0]) && isFinite(parts[1]) && !(parts[0] === 0 && parts[1] === 0)) return parts;
+                return [null, null];
+            }
+            function parseLatLonFromAlamat(alamatRaw) {
+                const latIdx = alamatRaw.indexOf('Lat:');
+                if (latIdx === -1) return { alamat: alamatRaw, lat: null, lon: null };
+                const alamat = alamatRaw.substring(0, latIdx).trim();
+                const m = alamatRaw.substring(latIdx).match(/Lat:\s*(-?\d+\.?\d*)\s*Lon:\s*(-?\d+\.?\d*)/);
+                if (m) return { alamat, lat: parseFloat(m[1]), lon: parseFloat(m[2]) };
+                return { alamat, lat: null, lon: null };
+            }
+
+            function normalizeKorwilList(data) {
+                return data.map(item => {
+                    const d = item.detail || {};
+                    const { alamat, lat, lon } = parseLatLonFromAlamat(d.alamat || '');
+                    return { id: item.id, nama: d.nama || 'Tanpa Nama', kecamatan: (d.kecamatan || '').trim(), alamat, status: d.status || '', cat: getStatusCategory(d.status), lat, lon };
+                });
+            }
+            function normalizePersiapanList(data) {
+                return data.map(item => {
+                    const d = item.detail || {};
+                    const [lat, lon] = parseLatLonPair(d.titik_lokasi);
+                    return { id: item.id, namaSppg: d.nama_sppg || 'Tanpa Nama', namaMitra: d.nama_mitra_atau_yayasan || '-', kecamatan: (d.kecamatan || '').trim(), desa: d.desa || '', alamat: d.alamat_lengkap_lokasi || '', lat, lon };
+                });
+            }
+            function normalizeProfilKecamatanList(data) {
+                return data.map(item => {
+                    const d = item.detail || {};
+                    const [lat, lon] = parseLatLonPair(d.titik_lokasi);
+                    return {
+                        id: item.id,
+                        namaSppg: d.nama_sppg || '',
+                        namaMitra: d.nama_mitra_atau_yayasan || '',
+                        kecamatan: (d.kecamatan || '').trim(),
+                        desa: d.desa || '',
+                        alamat: d.alamat_lengkap_lokasi || '',
+                        namaKetua: d.nama_ketua_sppg || '',
+                        noWhatsappKetua: d.no_whatsapp_ketua_sppg ? String(d.no_whatsapp_ketua_sppg) : '',
+                        statusSppg: d.status_sppg || '',
+                        suplaiMakanan: d.suplai_makanan || '',
+                        totalProduksi: toNum(d.total_produksi),
+                        lat, lon,
+                    };
+                });
+            }
+            function normalizeSekolahList(data) {
+                return data.map(item => {
+                    const d = item.detail || item;
+                    const [lat, lon] = parseLatLonPair(d.lokasi_koordinat);
+                    const status = String(d.sudah_menerima_mbg_atau_belum || '').trim();
+                    return { id: item.id, jenis: d.jenis_kelompok_penerima_manfaat || 'Lainnya', kecamatan: (d.kecamatan || '').toUpperCase().trim(), murid: toNum(d.jumlah_murid), status: /sudah/i.test(status) ? 'Sudah' : 'Belum', lat, lon };
+                });
+            }
+            function normalizePosyanduList(data) {
+                return data.map(item => {
+                    const d = item.detail || item;
+                    const [lat, lon] = parseLatLonPair(d.titik_lokasi);
+                    const status = String(d.status_penerimaan || '').trim();
+                    return { id: item.id, kecamatan: (d.kecamatan || '').toUpperCase().trim(), status: /sudah/i.test(status) ? 'Sudah' : 'Belum', lat, lon };
+                });
+            }
+            function normalizeSppgSurveyList(data) {
+                return data.map(item => {
+                    const d = item.detail || item;
+                    const laki = toNum(d.jumlah_lakilaki), perempuan = toNum(d.jumlah_perempuan);
+                    return { id: item.id, jenis: d.jenis_kelompok_penerima_manfaat || 'Lainnya', kecamatan: (d.kecamatan || '').toUpperCase().trim(), total: laki + perempuan };
+                });
+            }
+            function normalizeTargetList(data) {
+                return data.map(row => {
+                    const g = (k) => toNum(row[k]);
+                    const out = { _wilayah: String(row.Wilayah || row.wilayah || '').toUpperCase().trim() };
+                    // KB, TPA, SPS tidak bisa dibedakan dari form realisasi (semua masuk "Pendidikan Anak Usia Dini" -> PAUD),
+                    // jadi digabung ke target PAUD supaya adil dibandingkan dengan realisasinya.
+                    TARGET_COLS.forEach(c => out[c.key] = g(c.key));
+                    out.PAUD = g('PAUD') + g('KB') + g('TPA') + g('SPS');
+                    out.Total = g('Total');
+                    return out;
+                });
+            }
+
+            const raw = { korwil: [], persiapan: [], profilKecamatan: [], sekolah: [], posyandu: [], sppgSurvey: [], target: [] };
+            let enrichMap = {};
+
+            async function fetchJSON(url, timeoutMs = 120000) {
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), timeoutMs);
+                try {
+                    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+                    clearTimeout(t);
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return await res.json();
+                } catch (e) { clearTimeout(t); throw e; }
+            }
+
+            function pctFmt(r) { return r == null ? '—' : (r * 100).toFixed(1) + '%'; }
+
+            function aggregateTargetRealisasi() {
+                const targetSum = {}, realSum = {};
+                TARGET_COLS.forEach(c => { targetSum[c.key] = 0; realSum[c.key] = 0; });
+                raw.target.forEach(row => TARGET_COLS.forEach(c => targetSum[c.key] += row[c.key] || 0));
+                raw.sppgSurvey.forEach(r => { const k = JENIS_TO_TARGET[r.jenis]; if (k) realSum[k] = (realSum[k] || 0) + r.total; });
+                return TARGET_COLS.map(c => {
+                    const target = targetSum[c.key], realisasi = realSum[c.key] || 0;
+                    const ratio = target > 0 ? realisasi / target : (realisasi > 0 ? Infinity : null);
+                    return { ...c, target, realisasi, ratio };
+                });
+            }
+
+            function renderTargetRealisasi() {
+                const rows = aggregateTargetRealisasi();
+                const el = document.getElementById('target-realisasi-body');
+                el.innerHTML = GROUP_ORDER.map(group => {
+                    const items = rows.filter(r => r.group === group);
+                    const rowsHtml = items.map(r => {
+                        const cls = ratioClass(r.ratio);
+                        const color = RATIO_COLOR[cls];
+                        const width = r.ratio == null ? 0 : Math.min(r.ratio, 1) * 100;
+                        return `
+                        <div class="tr-row">
+                            <span class="tr-label">${r.label}</span>
+                            <div class="tr-track"><div class="tr-fill" style="width:${width}%;background:${color}"></div></div>
+                            <span class="tr-nums">${fmtN(r.realisasi)}/${fmtN(r.target)}</span>
+                            <span class="tr-pct" style="color:${color}">${pctFmt(r.ratio)}</span>
+                        </div>`;
+                    }).join('');
+                    return `
+                    <div class="tr-group">
+                        <div class="tr-group-title"><span class="legend-dot" style="background:${GROUP_COLOR[group]}"></span>${group}</div>
+                        ${rowsHtml}
+                    </div>`;
+                }).join('');
+            }
+
+            function aggregateByKecamatan() {
+                const map = {};
+                function ensure(kRaw) {
+                    const k = String(kRaw || '').toUpperCase().trim();
+                    if (!k) return null;
+                    if (!map[k]) map[k] = { kecamatan: k, target: 0, realisasi: 0 };
+                    return map[k];
+                }
+                raw.target.forEach(row => { const r = ensure(row._wilayah); if (r) r.target = row.Total || 0; });
+                raw.sppgSurvey.forEach(r => {
+                    if (!JENIS_TO_TARGET[r.jenis]) return;
+                    const row = ensure(r.kecamatan);
+                    if (row) row.realisasi += r.total;
+                });
+                return Object.values(map)
+                    .map(r => ({ ...r, ratio: r.target > 0 ? r.realisasi / r.target : (r.realisasi > 0 ? Infinity : null) }))
+                    .sort((a, b) => {
+                        if (a.ratio == null && b.ratio == null) return a.kecamatan.localeCompare(b.kecamatan);
+                        if (a.ratio == null) return 1;
+                        if (b.ratio == null) return -1;
+                        return a.ratio - b.ratio;
+                    });
+            }
+
+            function renderKecamatanBreakdown() {
+                const rows = aggregateByKecamatan();
+                const el = document.getElementById('target-realisasi-kecamatan');
+                if (!rows.length) { el.innerHTML = '<p class="map-note">Belum ada data.</p>'; return; }
+                el.innerHTML = rows.map(r => {
+                    const cls = ratioClass(r.ratio);
+                    const color = RATIO_COLOR[cls];
+                    const width = r.ratio == null ? 0 : Math.min(r.ratio, 1) * 100;
+                    return `
+                    <div class="tr-kec-row">
+                        <span class="tr-kec-name">${r.kecamatan}</span>
+                        <div class="tr-track"><div class="tr-fill" style="width:${width}%;background:${color}"></div></div>
+                        <span class="tr-nums">${fmtN(r.realisasi)}/${fmtN(r.target)}</span>
+                        <span class="tr-pct" style="color:${color}">${pctFmt(r.ratio)}</span>
+                    </div>`;
+                }).join('');
+            }
+
+            document.querySelectorAll('.tr-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tr-tab').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const tab = btn.dataset.trTab;
+                    document.getElementById('target-realisasi-body').style.display = tab === 'jenis' ? 'grid' : 'none';
+                    document.getElementById('target-realisasi-kecamatan').style.display = tab === 'kecamatan' ? 'block' : 'none';
+                    document.getElementById('tr-note').textContent = tab === 'jenis'
+                        ? 'Akumulasi seluruh Kabupaten Bandung, per jenis kelompok penerima manfaat.'
+                        : 'Diurutkan dari capaian terendah, per kecamatan.';
+                });
+            });
+
+            function renderStats() {
+                const beroperasi = raw.korwil.filter(d => d.cat === 'beroperasi').length;
+                const belum = raw.korwil.filter(d => d.cat === 'belum_operasional').length;
+                const berhenti = raw.korwil.filter(d => d.cat === 'berhenti').length;
+                document.getElementById('stat-sppg-beroperasi').textContent = fmtN(beroperasi);
+                document.getElementById('stat-sppg-beroperasi-sub').textContent = `${fmtN(belum)} belum operasional · ${fmtN(berhenti)} berhenti`;
+                document.getElementById('stat-sppg-persiapan').textContent = fmtN(raw.persiapan.length);
+
+                const sekolahSudah = raw.sekolah.filter(d => d.status === 'Sudah').length;
+                document.getElementById('stat-sekolah').textContent = fmtN(raw.sekolah.length);
+                document.getElementById('stat-sekolah-sub').textContent = raw.sekolah.length ? `${((sekolahSudah / raw.sekolah.length) * 100).toFixed(0)}% sudah menerima MBG` : '—';
+
+                const posyanduSudah = raw.posyandu.filter(d => d.status === 'Sudah').length;
+                document.getElementById('stat-posyandu').textContent = fmtN(raw.posyandu.length);
+                document.getElementById('stat-posyandu-sub').textContent = raw.posyandu.length ? `${((posyanduSudah / raw.posyandu.length) * 100).toFixed(0)}% sudah menerima MBG` : '—';
+
+                const totalDilayani = raw.sppgSurvey.reduce((s, d) => s + d.total, 0);
+                document.getElementById('stat-sppg-survey').textContent = fmtN(raw.sppgSurvey.length);
+                document.getElementById('stat-sppg-survey-sub').textContent = `${fmtN(totalDilayani)} orang dilayani`;
+
+                const trRows = aggregateTargetRealisasi();
+                const totalTarget = trRows.reduce((s, r) => s + r.target, 0);
+                const totalReal = trRows.reduce((s, r) => s + r.realisasi, 0);
+                document.getElementById('stat-capaian').textContent = pctFmt(totalTarget > 0 ? totalReal / totalTarget : null);
+                document.getElementById('stat-capaian-sub').textContent = totalTarget > 0 ? `${fmtN(totalReal)} / ${fmtN(totalTarget)} orang` : 'Rata-rata Kab. Bandung';
+            }
+
+            // ---- Peta ----
+            function initMap() {
+                if (leafletMap) return;
+                leafletMap = L.map('sppg-map').setView([-7.05, 107.55], 10);
+                tileLight = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19 });
+                tileDark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19 });
+                (body.classList.contains('dark-theme') ? tileDark : tileLight).addTo(leafletMap);
+                markerLayer = L.layerGroup().addTo(leafletMap);
+            }
+
+            function renderMapMarkers() {
+                initMap();
+                markerLayer.clearLayers();
+                let plotted = 0;
+                raw.korwil.forEach(d => {
+                    if (d.lat == null || d.lon == null) return;
+                    plotted++;
+                    const meta = STATUS_META[d.cat] || STATUS_META.lainnya;
+                    const m = L.circleMarker([d.lat, d.lon], { radius: 7, color: '#fff', weight: 2, fillColor: meta.color, fillOpacity: 0.9 });
+                    m.on('click', () => showDetail({ statusLabel: meta.label, statusColor: meta.color, nama: d.nama, kecamatan: d.kecamatan, alamat: d.alamat, lat: d.lat, lon: d.lon, enrich: enrichMap[normalizeText(d.nama)] || null }));
+                    m.addTo(markerLayer);
+                });
+                raw.persiapan.forEach(d => {
+                    if (d.lat == null || d.lon == null) return;
+                    plotted++;
+                    const m = L.circleMarker([d.lat, d.lon], { radius: 7, color: '#fff', weight: 2, fillColor: PERSIAPAN_COLOR, fillOpacity: 0.9 });
+                    m.on('click', () => showDetail({ statusLabel: 'Tahap Persiapan', statusColor: PERSIAPAN_COLOR, nama: d.namaSppg, kecamatan: d.kecamatan, desa: d.desa, alamat: d.alamat, mitra: d.namaMitra, lat: d.lat, lon: d.lon }));
+                    m.addTo(markerLayer);
+                });
+                const total = raw.korwil.length + raw.persiapan.length;
+                const missing = total - plotted;
+                document.getElementById('map-note').textContent = total === 0 ? 'Belum ada data.' : `${fmtN(plotted)} dari ${fmtN(total)} unit memiliki titik koordinat` + (missing > 0 ? ` · ${fmtN(missing)} belum ada koordinat` : '');
+            }
+
+            // ---- Detail Modal ----
+            function showDetail(d) {
+                const e = d.enrich || null;
+                const badge = document.getElementById('detail-badge');
+                badge.textContent = d.statusLabel;
+                badge.style.background = d.statusColor + '22';
+                badge.style.color = d.statusColor;
+                document.getElementById('detail-title').textContent = d.nama;
+                document.getElementById('detail-sub').textContent = [d.kecamatan, d.desa || (e && e.desa)].filter(Boolean).join(' · ');
+                document.getElementById('detail-alamat').textContent = (e && e.alamat) || d.alamat || '-';
+
+                const mitra = d.mitra || (e && e.namaMitra);
+                const mitraRow = document.getElementById('detail-row-mitra');
+                if (mitra) { mitraRow.style.display = 'flex'; document.getElementById('detail-mitra').textContent = mitra; }
+                else { mitraRow.style.display = 'none'; }
+
+                const ketuaRow = document.getElementById('detail-row-ketua');
+                if (e && e.namaKetua) {
+                    ketuaRow.style.display = 'flex';
+                    const wa = e.noWhatsappKetua ? `<a href="https://wa.me/62${e.noWhatsappKetua.replace(/^0/, '')}" target="_blank" rel="noopener">${e.noWhatsappKetua}</a>` : '';
+                    document.getElementById('detail-ketua').innerHTML = escHtml(e.namaKetua) + (wa ? ' · ' + wa : '');
+                } else { ketuaRow.style.display = 'none'; }
+
+                const produksiRow = document.getElementById('detail-row-produksi');
+                if (e && e.totalProduksi) {
+                    produksiRow.style.display = 'flex';
+                    document.getElementById('detail-produksi').textContent = fmtN(e.totalProduksi) + ' porsi';
+                } else { produksiRow.style.display = 'none'; }
+
+                const suplaiText = e && e.suplaiMakanan ? String(e.suplaiMakanan).trim() : '';
+                const suplaiBlock = document.getElementById('detail-suplai-block');
+                if (suplaiText && suplaiText !== '0' && suplaiText !== '-') {
+                    suplaiBlock.style.display = 'block';
+                    document.getElementById('detail-suplai').textContent = suplaiText;
+                } else { suplaiBlock.style.display = 'none'; }
+
+                document.getElementById('detail-maplink').href = `https://maps.google.com/?q=${d.lat},${d.lon}`;
+                document.getElementById('detail-overlay').classList.add('open');
+                lucide.createIcons();
+            }
+            function closeDetail() { document.getElementById('detail-overlay').classList.remove('open'); }
+            document.getElementById('detail-overlay').addEventListener('click', (e) => { if (e.target.id === 'detail-overlay') closeDetail(); });
+            document.getElementById('detail-close').addEventListener('click', closeDetail);
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDetail(); });
+
+            async function loadAll() {
+                const tasks = [
+                    fetchJSON(API.korwil).then(j => raw.korwil = normalizeKorwilList(j.data || [])).catch(() => {}),
+                    fetchJSON(API.persiapan).then(j => raw.persiapan = normalizePersiapanList(j.data || [])).catch(() => {}),
+                    fetchJSON(API.profilKecamatan).then(j => raw.profilKecamatan = normalizeProfilKecamatanList(j.data || [])).catch(() => {}),
+                    fetchJSON(API.sekolah).then(j => raw.sekolah = normalizeSekolahList(j.data || [])).catch(() => {}),
+                    fetchJSON(API.posyandu).then(j => raw.posyandu = normalizePosyanduList(j.data || [])).catch(() => {}),
+                    fetchJSON(API.sppgSurvey).then(j => raw.sppgSurvey = normalizeSppgSurveyList(j.data || [])).catch(() => {}),
+                    fetchJSON(API.target).then(j => raw.target = normalizeTargetList((j.data && (j.data.info || j.data)) || [])).catch(() => {}),
+                ];
+                await Promise.allSettled(tasks);
+                enrichMap = {};
+                raw.profilKecamatan.forEach(r => { if (r.namaSppg) enrichMap[normalizeText(r.namaSppg)] = r; });
+                renderStats();
+                renderTargetRealisasi();
+                renderKecamatanBreakdown();
+                renderMapMarkers();
+                lucide.createIcons();
+            }
+
+            initMap();
+            loadAll();
+        });
+    </script>
+</body>
+</html>

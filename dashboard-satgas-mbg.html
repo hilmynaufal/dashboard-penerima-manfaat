@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Satgas MBG | Kabupaten Bandung</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#0f172a',
+                        secondary: '#334155',
+                        brand: '#138a52',
+                        'brand-dark': '#0b6b3a',
+                        'brand-light': '#e7f4ec',
+                        accent: '#138a52',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        violet: '#7a52d6',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8faf9;
+            background-image: linear-gradient(to bottom, #f1f6f3 0%, #f8faf9 100%);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .custom-scrollbar::-webkit-scrollbar { height: 8px; }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .glass-header {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        table th { position: sticky; top: 0; z-index: 10; }
+
+        #sppg-map { height: 480px; background: #eef2ef; }
+        .leaflet-popup-content { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12.5px; line-height: 1.5; }
+        .leaflet-popup-content b { font-size: 13px; }
+
+        .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+
+        .prog-track { height: 8px; border-radius: 99px; background: #eef2ef; overflow: hidden; }
+        .prog-fill { height: 100%; border-radius: 99px; transition: width .4s ease; }
+
+        .kpi-spark { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+    </style>
+</head>
+
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <nav class="glass-header sticky top-0 z-40 w-full py-4 px-4 md:px-8">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-brand text-white p-2 rounded-lg shadow-lg">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 leading-tight">Dashboard Satgas MBG</h1>
+                    <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">Portal Terpadu · Kabupaten Bandung</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button id="btn-refresh"
+                    class="flex items-center gap-2 bg-white border border-slate-200 rounded-full px-4 py-2 shadow-sm text-sm font-semibold text-slate-600 hover:border-brand hover:text-brand transition-colors">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Muat Ulang</span>
+                </button>
+                <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-full px-4 py-2 shadow-sm">
+                    <i data-lucide="calendar" class="w-4 h-4 text-slate-400"></i>
+                    <span id="current-date" class="text-sm font-semibold text-slate-700">Memuat tanggal...</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-4 md:p-8 flex-grow">
+
+        <header class="mb-6 animate-slide-up" style="animation-delay:0ms">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">Ringkasan Program MBG</h2>
+            <p class="text-slate-500 mt-2 text-lg">Satu portal untuk memantau sebaran SPPG dan capaian penerima manfaat dari Sekolah, Posyandu, dan SPPG.</p>
+            <p id="last-updated" class="text-xs text-slate-400 mt-2 font-medium"></p>
+        </header>
+
+        <div id="error-banner" class="hidden mb-6 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl px-5 py-3 text-sm font-medium flex items-start gap-3 animate-slide-up">
+            <i data-lucide="alert-triangle" class="w-4 h-4 mt-0.5 shrink-0"></i>
+            <span id="error-banner-text"></span>
+        </div>
+
+        <!-- KPI GRID -->
+        <section id="kpi-grid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-8 animate-slide-up" style="animation-delay:50ms">
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center gap-2 mb-2 text-emerald-600"><i data-lucide="building-2" class="w-4 h-4"></i><span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">SPPG Beroperasi</span></div>
+                <h3 class="text-2xl font-extrabold text-slate-900"><span id="kpi-sppg-beroperasi">0</span></h3>
+                <p id="kpi-sppg-beroperasi-sub" class="text-[11px] text-slate-400 mt-1">dari data Korwil</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center gap-2 mb-2 text-violet-600"><i data-lucide="clipboard-list" class="w-4 h-4"></i><span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">SPPG Persiapan</span></div>
+                <h3 class="text-2xl font-extrabold text-slate-900"><span id="kpi-sppg-persiapan">0</span></h3>
+                <p class="text-[11px] text-slate-400 mt-1">pendataan kecamatan</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center gap-2 mb-2 text-blue-600"><i data-lucide="school" class="w-4 h-4"></i><span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Sekolah Terdata</span></div>
+                <h3 class="text-2xl font-extrabold text-slate-900"><span id="kpi-sekolah">0</span></h3>
+                <p id="kpi-sekolah-sub" class="text-[11px] text-slate-400 mt-1">— % sudah menerima MBG</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center gap-2 mb-2 text-pink-600"><i data-lucide="heart-pulse" class="w-4 h-4"></i><span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Posyandu Terdata</span></div>
+                <h3 class="text-2xl font-extrabold text-slate-900"><span id="kpi-posyandu">0</span></h3>
+                <p id="kpi-posyandu-sub" class="text-[11px] text-slate-400 mt-1">— % sudah menerima MBG</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center gap-2 mb-2 text-amber-600"><i data-lucide="chef-hat" class="w-4 h-4"></i><span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Laporan SPPG</span></div>
+                <h3 class="text-2xl font-extrabold text-slate-900"><span id="kpi-sppg-survey">0</span></h3>
+                <p id="kpi-sppg-survey-sub" class="text-[11px] text-slate-400 mt-1">— orang dilayani</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center gap-2 mb-2 text-brand"><i data-lucide="target" class="w-4 h-4"></i><span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Capaian Target</span></div>
+                <h3 class="text-2xl font-extrabold text-slate-900"><span id="kpi-capaian">—</span></h3>
+                <p class="text-[11px] text-slate-400 mt-1">rata-rata Kab. Bandung</p>
+            </div>
+        </section>
+
+        <!-- MAP -->
+        <section class="mb-8 animate-slide-up" style="animation-delay:100ms">
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 p-5 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2"><i data-lucide="map" class="w-5 h-5 text-brand"></i> Peta Sebaran SPPG</h3>
+                        <p id="map-coord-note" class="text-xs text-slate-500 mt-1">Memuat titik koordinat...</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3 text-xs font-semibold text-slate-600">
+                        <span class="flex items-center gap-1.5"><span class="legend-dot" style="background:#10b981"></span>Beroperasi</span>
+                        <span class="flex items-center gap-1.5"><span class="legend-dot" style="background:#f59e0b"></span>Belum Operasional</span>
+                        <span class="flex items-center gap-1.5"><span class="legend-dot" style="background:#ef4444"></span>Berhenti</span>
+                        <span class="flex items-center gap-1.5"><span class="legend-dot" style="background:#7a52d6"></span>Tahap Persiapan</span>
+                    </div>
+                </div>
+                <div id="sppg-map"></div>
+            </div>
+        </section>
+
+        <!-- TARGET VS REALISASI -->
+        <section class="mb-8 animate-slide-up" style="animation-delay:150ms">
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-5">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-5 h-5 text-brand"></i> Capaian Target vs Realisasi Penerima Manfaat</h3>
+                        <p class="text-xs text-slate-500 mt-1">Akumulasi seluruh Kabupaten Bandung per jenis kelompok penerima.</p>
+                    </div>
+                    <a href="Dashboard%20Target%20Realisasi%20Penerima%20Manfaat.html" target="_blank" rel="noopener"
+                        class="flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-dark shrink-0">
+                        Lihat Detail Lengkap <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+                <div id="target-realisasi-body" class="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5"></div>
+            </div>
+        </section>
+
+        <!-- KECAMATAN BREAKDOWN -->
+        <section class="mb-8 animate-slide-up" style="animation-delay:200ms">
+            <h3 class="text-xl font-bold text-slate-900 tracking-tight mb-4">Sebaran per Kecamatan</h3>
+            <div class="overflow-x-auto bg-white rounded-2xl border border-slate-200 shadow-sm custom-scrollbar relative max-h-[560px] overflow-y-auto">
+                <table class="w-full text-sm text-left whitespace-nowrap">
+                    <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                        <tr>
+                            <th class="px-4 py-3 border-b border-slate-200 bg-slate-100/90 backdrop-blur-sm">Kecamatan</th>
+                            <th class="px-3 py-3 border-b border-slate-200 bg-slate-100/90 backdrop-blur-sm text-center">SPPG Beroperasi</th>
+                            <th class="px-3 py-3 border-b border-slate-200 bg-slate-100/90 backdrop-blur-sm text-center">Sekolah</th>
+                            <th class="px-3 py-3 border-b border-slate-200 bg-slate-100/90 backdrop-blur-sm text-center">Posyandu</th>
+                            <th class="px-3 py-3 border-b border-slate-200 bg-slate-100/90 backdrop-blur-sm text-center">Laporan SPPG</th>
+                            <th class="px-4 py-3 border-b border-slate-200 bg-slate-100/90 backdrop-blur-sm text-center">Capaian Target</th>
+                        </tr>
+                    </thead>
+                    <tbody id="kecamatan-table-body" class="divide-y divide-slate-200">
+                        <tr><td colspan="6" class="text-center py-12"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto text-slate-400 mb-2"></i> Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 3 INSTANSI PANEL -->
+        <section class="mb-4 animate-slide-up" style="animation-delay:250ms">
+            <h3 class="text-xl font-bold text-slate-900 tracking-tight mb-4">Penerima Manfaat per Instansi</h3>
+            <div id="instansi-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <footer class="mt-12 py-6 border-t border-slate-200 text-center">
+            <p class="text-sm text-slate-500">© 2026 Pemerintah Kabupaten Bandung. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script>
+        const fmtN = (n) => (n || 0).toLocaleString('id-ID');
+        function toNum(v) { const n = typeof v === 'number' ? v : parseInt(String(v || 0).replace(/[^\d-]/g, ''), 10); return isNaN(n) ? 0 : n; }
+
+        const API = {
+            korwil: 'https://api.bandungkab.go.id/api/data/mbg---sppg',
+            persiapan: 'https://api.bandungkab.go.id/api/data/pendataan-profil-sppg-persiapan-di-kabupaten-bandung-oleh-kecamatan',
+            sekolah: 'https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-sekolah',
+            posyandu: 'https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-posyandu',
+            sppgSurvey: 'https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-sppg',
+            target: 'https://aplikasi.bandungkab.go.id/api/data-penerima-manfaat-mbg',
+        };
+
+        const JENIS_TO_TARGET = {
+            'Pendidikan Anak Usia Dini': 'PAUD',
+            'Taman Kanak-Kanak': 'TK',
+            'Raudhatul Athfal': 'RA',
+            'Sekolah Dasar (Kelas 1–3)': 'SD',
+            'Sekolah Dasar (Kelas 4–6)': 'SD',
+            'Sekolah Rakyat Setara SD Kelas 1–3': 'SD',
+            'Sekolah Rakyat Setara SD Kelas 4–6': 'SD',
+            'Madrasah Ibtidaiyah (Kelas 1–3)': 'MI',
+            'Madrasah Ibtidaiyah (Kelas 4–6)': 'MI',
+            'Sekolah Menengah Pertama': 'SMP',
+            'Sekolah Rakyat Setara SMP': 'SMP',
+            'Madrasah Tsanawiyah': 'MTs',
+            'Sekolah Menengah Atas': 'SMA',
+            'Sekolah Rakyat Setara SMA': 'SMA',
+            'Madrasah Aliyah': 'MA',
+            'Madrasah Aliyah Kejuruan': 'MA',
+            'Sekolah Menengah Kejuruan': 'SMK',
+            'Sekolah Luar Biasa': 'SLB',
+            'Pusat Kegiatan Belajar Masyarakat': 'PKBM',
+            'Pondok Pesantren': 'PESANTREN',
+            'Bawah Lima Tahun': 'BALITA',
+            'Bawah Tiga Tahun': 'BALITA',
+            'Ibu Hamil': 'BUMIL',
+            'Ibu Menyusui': 'BUSUI',
+        };
+
+        const TARGET_COLS = [
+            { key: 'PAUD', label: 'PAUD (+KB/TPA/SPS)', group: 'PAUD' },
+            { key: 'TK', label: 'TK', group: 'PAUD' },
+            { key: 'RA', label: 'RA', group: 'PAUD' },
+            { key: 'SD', label: 'SD', group: 'Pendidikan Dasar' },
+            { key: 'MI', label: 'MI', group: 'Pendidikan Dasar' },
+            { key: 'SMP', label: 'SMP', group: 'Pendidikan Menengah' },
+            { key: 'MTs', label: 'MTs', group: 'Pendidikan Menengah' },
+            { key: 'SMA', label: 'SMA', group: 'Pendidikan Menengah' },
+            { key: 'MA', label: 'MA', group: 'Pendidikan Menengah' },
+            { key: 'SMK', label: 'SMK', group: 'Pendidikan Menengah' },
+            { key: 'SLB', label: 'SLB', group: 'Khusus & Nonformal' },
+            { key: 'PKBM', label: 'PKBM', group: 'Khusus & Nonformal' },
+            { key: 'PESANTREN', label: 'Pesantren', group: 'Khusus & Nonformal' },
+            { key: 'BALITA', label: 'Balita', group: 'Ibu & Anak' },
+            { key: 'BUMIL', label: 'Bumil', group: 'Ibu & Anak' },
+            { key: 'BUSUI', label: 'Busui', group: 'Ibu & Anak' },
+        ];
+        const GROUP_ORDER = ['PAUD', 'Pendidikan Dasar', 'Pendidikan Menengah', 'Khusus & Nonformal', 'Ibu & Anak'];
+        const GROUP_COLOR = {
+            'PAUD': '#22c55e', 'Pendidikan Dasar': '#2563c9', 'Pendidikan Menengah': '#7a52d6',
+            'Khusus & Nonformal': '#e0911f', 'Ibu & Anak': '#d63384',
+        };
+
+        function ratioClass(ratio) {
+            if (ratio == null) return 'none';
+            if (ratio > 1) return 'over';
+            if (ratio >= 0.8) return 'hi';
+            if (ratio >= 0.4) return 'mid';
+            return 'lo';
+        }
+        const RATIO_COLOR = { over: '#7a52d6', hi: '#10b981', mid: '#f59e0b', lo: '#ef4444', none: '#cbd5e1' };
+        function pctFmt(r) { return r == null ? '—' : (r * 100).toFixed(1) + '%'; }
+
+        function getStatusCategory(statusStr) {
+            if (!statusStr) return 'lainnya';
+            const s = statusStr.toLowerCase();
+            if (s.includes('henti')) return 'berhenti';
+            if (s.includes('belum')) return 'belum_operasional';
+            if (s.includes('operasi')) return 'beroperasi';
+            if (s.includes('aktif')) return 'belum_operasional';
+            if (s.includes('siap')) return 'belum_operasional';
+            return 'lainnya';
+        }
+        const STATUS_META = {
+            beroperasi: { label: 'Beroperasi', color: '#10b981' },
+            belum_operasional: { label: 'Belum Operasional', color: '#f59e0b' },
+            berhenti: { label: 'Berhenti', color: '#ef4444' },
+            lainnya: { label: 'Status Lainnya', color: '#94a3b8' },
+        };
+        const PERSIAPAN_COLOR = '#7a52d6';
+
+        function parseLatLonPair(str) {
+            if (!str) return [null, null];
+            const parts = String(str).split(',').map(s => parseFloat(s.trim()));
+            if (parts.length === 2 && isFinite(parts[0]) && isFinite(parts[1]) && !(parts[0] === 0 && parts[1] === 0)) return parts;
+            return [null, null];
+        }
+        function parseLatLonFromAlamat(alamatRaw) {
+            const latIdx = alamatRaw.indexOf('Lat:');
+            if (latIdx === -1) return { alamat: alamatRaw, lat: null, lon: null };
+            const alamat = alamatRaw.substring(0, latIdx).trim();
+            const m = alamatRaw.substring(latIdx).match(/Lat:\s*(-?\d+\.?\d*)\s*Lon:\s*(-?\d+\.?\d*)/);
+            if (m) return { alamat, lat: parseFloat(m[1]), lon: parseFloat(m[2]) };
+            return { alamat, lat: null, lon: null };
+        }
+
+        function normalizeKorwilList(data) {
+            return data.map(item => {
+                const d = item.detail || {};
+                const { alamat, lat, lon } = parseLatLonFromAlamat(d.alamat || '');
+                return {
+                    id: item.id,
+                    nama: d.nama || 'Tanpa Nama',
+                    kecamatan: (d.kecamatan || '').trim(),
+                    alamat,
+                    status: d.status || '',
+                    cat: getStatusCategory(d.status),
+                    lat, lon,
+                };
+            });
+        }
+        function normalizePersiapanList(data) {
+            return data.map(item => {
+                const d = item.detail || {};
+                const [lat, lon] = parseLatLonPair(d.titik_lokasi);
+                return {
+                    id: item.id,
+                    namaSppg: d.nama_sppg || 'Tanpa Nama',
+                    namaMitra: d.nama_mitra_atau_yayasan || '-',
+                    kecamatan: (d.kecamatan || '').trim(),
+                    desa: d.desa || '',
+                    alamat: d.alamat_lengkap_lokasi || '',
+                    lat, lon,
+                };
+            });
+        }
+        function normalizeSekolahList(data) {
+            return data.map(item => {
+                const d = item.detail || item;
+                const [lat, lon] = parseLatLonPair(d.lokasi_koordinat);
+                const status = String(d.sudah_menerima_mbg_atau_belum || '').trim();
+                return {
+                    id: item.id,
+                    nama: d.nama_kelompok_penerima_manfaat || 'Tanpa Nama',
+                    jenis: d.jenis_kelompok_penerima_manfaat || 'Lainnya',
+                    kecamatan: (d.kecamatan || '').toUpperCase().trim(),
+                    desa: d.desa || '',
+                    murid: toNum(d.jumlah_murid),
+                    status: /sudah/i.test(status) ? 'Sudah' : 'Belum',
+                    sppg: d.nama_sppg_jika_sudah_menerima_layanan_mbg || '',
+                    lat, lon,
+                };
+            });
+        }
+        function normalizePosyanduList(data) {
+            return data.map(item => {
+                const d = item.detail || item;
+                const [lat, lon] = parseLatLonPair(d.titik_lokasi);
+                const bumil = toNum(d.jumlah_bumil), busui = toNum(d.jumlah_busui), balita = toNum(d.jumlah_balita);
+                const status = String(d.status_penerimaan || '').trim();
+                return {
+                    id: item.id,
+                    nama: d.nama_posyandu || 'Tanpa Nama',
+                    kecamatan: (d.kecamatan || '').toUpperCase().trim(),
+                    desa: d.desa || '',
+                    bumil, busui, balita, total: bumil + busui + balita,
+                    status: /sudah/i.test(status) ? 'Sudah' : 'Belum',
+                    sppg: d.nama_sppg_jika_sudah_menerima_layanan_mbg || '',
+                    lat, lon,
+                };
+            });
+        }
+        function normalizeSppgSurveyList(data) {
+            return data.map(item => {
+                const d = item.detail || item;
+                const [lat, lon] = parseLatLonPair(d.lokasi_koordinat);
+                const laki = toNum(d.jumlah_lakilaki), perempuan = toNum(d.jumlah_perempuan);
+                return {
+                    id: item.id,
+                    nama: d.nama_kelompok_penerima_manfaat || 'Tanpa Nama',
+                    jenis: d.jenis_kelompok_penerima_manfaat || 'Lainnya',
+                    kecamatan: (d.kecamatan || '').toUpperCase().trim(),
+                    desa: d.desa || '',
+                    namaSppg: d.nama_sppg || '',
+                    laki, perempuan, total: laki + perempuan,
+                    lat, lon,
+                };
+            });
+        }
+        function normalizeTargetList(data) {
+            return data.map(row => {
+                const out = { _wilayah: String(row.Wilayah || row.wilayah || '').toUpperCase().trim() };
+                TARGET_COLS.forEach(c => out[c.key] = toNum(row[c.key]));
+                out.Total = toNum(row.Total);
+                return out;
+            });
+        }
+
+        const raw = { korwil: [], persiapan: [], sekolah: [], posyandu: [], sppgSurvey: [], target: [] };
+
+        async function fetchJSON(url, timeoutMs = 120000) {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+                clearTimeout(t);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return await res.json();
+            } catch (e) { clearTimeout(t); throw e; }
+        }
+
+        function buildRealisasiMap(rows) {
+            const map = {};
+            rows.forEach(r => {
+                const tKey = JENIS_TO_TARGET[r.jenis];
+                if (!tKey || !r.kecamatan) return;
+                if (!map[r.kecamatan]) map[r.kecamatan] = {};
+                map[r.kecamatan][tKey] = (map[r.kecamatan][tKey] || 0) + r.total;
+            });
+            return map;
+        }
+
+        function aggregateTargetRealisasi() {
+            const targetSum = {}, realSum = {};
+            TARGET_COLS.forEach(c => { targetSum[c.key] = 0; realSum[c.key] = 0; });
+            raw.target.forEach(row => TARGET_COLS.forEach(c => targetSum[c.key] += row[c.key] || 0));
+            raw.sppgSurvey.forEach(r => {
+                const tKey = JENIS_TO_TARGET[r.jenis];
+                if (tKey) realSum[tKey] = (realSum[tKey] || 0) + r.total;
+            });
+            return TARGET_COLS.map(c => {
+                const target = targetSum[c.key], realisasi = realSum[c.key] || 0;
+                const ratio = target > 0 ? realisasi / target : (realisasi > 0 ? Infinity : null);
+                return { ...c, target, realisasi, ratio };
+            });
+        }
+
+        function overallCapaian() {
+            const rows = aggregateTargetRealisasi();
+            const totalTarget = rows.reduce((s, r) => s + r.target, 0);
+            const totalReal = rows.reduce((s, r) => s + r.realisasi, 0);
+            return totalTarget > 0 ? totalReal / totalTarget : null;
+        }
+
+        function buildKecamatanRows() {
+            const map = {};
+            function ensure(kRaw) {
+                const k = String(kRaw || '').toUpperCase().trim();
+                if (!k) return null;
+                if (!map[k]) map[k] = { kecamatan: k, sppg: 0, sekolah: 0, posyandu: 0, laporanSppg: 0, target: 0, realisasi: 0 };
+                return map[k];
+            }
+            raw.korwil.forEach(d => { if (d.cat === 'beroperasi') { const r = ensure(d.kecamatan); if (r) r.sppg++; } });
+            raw.sekolah.forEach(d => { const r = ensure(d.kecamatan); if (r) r.sekolah++; });
+            raw.posyandu.forEach(d => { const r = ensure(d.kecamatan); if (r) r.posyandu++; });
+            raw.sppgSurvey.forEach(d => { const r = ensure(d.kecamatan); if (r) r.laporanSppg++; });
+            raw.target.forEach(t => { const r = ensure(t._wilayah); if (r) r.target = t.Total || 0; });
+            const realMap = buildRealisasiMap(raw.sppgSurvey);
+            Object.values(map).forEach(r => {
+                const real = realMap[r.kecamatan] || {};
+                r.realisasi = TARGET_COLS.reduce((s, c) => s + (real[c.key] || 0), 0);
+            });
+            return Object.values(map).sort((a, b) => b.sppg - a.sppg || a.kecamatan.localeCompare(b.kecamatan));
+        }
+
+        // ---------- MAP ----------
+        let leafletMap = null, markerLayer = null;
+        function initMap() {
+            if (leafletMap) return;
+            leafletMap = L.map('sppg-map').setView([-7.05, 107.55], 10);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors', maxZoom: 18,
+            }).addTo(leafletMap);
+            markerLayer = L.layerGroup().addTo(leafletMap);
+        }
+        function renderMapMarkers() {
+            initMap();
+            markerLayer.clearLayers();
+            let plotted = 0;
+            raw.korwil.forEach(d => {
+                if (d.lat == null || d.lon == null) return;
+                plotted++;
+                const meta = STATUS_META[d.cat] || STATUS_META.lainnya;
+                L.circleMarker([d.lat, d.lon], { radius: 7, color: '#fff', weight: 2, fillColor: meta.color, fillOpacity: 0.9 })
+                    .bindPopup(`<b>${escHtml(d.nama)}</b><br>${escHtml(d.kecamatan)}<br>${escHtml(d.alamat)}<br><span style="color:${meta.color};font-weight:600">${meta.label}</span>`)
+                    .addTo(markerLayer);
+            });
+            raw.persiapan.forEach(d => {
+                if (d.lat == null || d.lon == null) return;
+                plotted++;
+                L.circleMarker([d.lat, d.lon], { radius: 7, color: '#fff', weight: 2, fillColor: PERSIAPAN_COLOR, fillOpacity: 0.9 })
+                    .bindPopup(`<b>${escHtml(d.namaSppg)}</b><br>${escHtml(d.kecamatan)} - ${escHtml(d.desa)}<br>${escHtml(d.alamat)}<br><span style="color:${PERSIAPAN_COLOR};font-weight:600">Tahap Persiapan</span>`)
+                    .addTo(markerLayer);
+            });
+            const total = raw.korwil.length + raw.persiapan.length;
+            const missing = total - plotted;
+            document.getElementById('map-coord-note').textContent = total === 0
+                ? 'Belum ada data.'
+                : `${fmtN(plotted)} dari ${fmtN(total)} unit memiliki titik koordinat` + (missing > 0 ? ` · ${fmtN(missing)} unit belum ada koordinat` : '');
+        }
+        function escHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+        // ---------- RENDER ----------
+        function renderKPI() {
+            const beroperasi = raw.korwil.filter(d => d.cat === 'beroperasi').length;
+            const belum = raw.korwil.filter(d => d.cat === 'belum_operasional').length;
+            const berhenti = raw.korwil.filter(d => d.cat === 'berhenti').length;
+            document.getElementById('kpi-sppg-beroperasi').textContent = fmtN(beroperasi);
+            document.getElementById('kpi-sppg-beroperasi-sub').textContent = `${fmtN(belum)} belum operasional · ${fmtN(berhenti)} berhenti`;
+            document.getElementById('kpi-sppg-persiapan').textContent = fmtN(raw.persiapan.length);
+
+            const sekolahSudah = raw.sekolah.filter(d => d.status === 'Sudah').length;
+            document.getElementById('kpi-sekolah').textContent = fmtN(raw.sekolah.length);
+            document.getElementById('kpi-sekolah-sub').textContent = raw.sekolah.length ? `${((sekolahSudah / raw.sekolah.length) * 100).toFixed(0)}% sudah menerima MBG` : '—';
+
+            const posyanduSudah = raw.posyandu.filter(d => d.status === 'Sudah').length;
+            document.getElementById('kpi-posyandu').textContent = fmtN(raw.posyandu.length);
+            document.getElementById('kpi-posyandu-sub').textContent = raw.posyandu.length ? `${((posyanduSudah / raw.posyandu.length) * 100).toFixed(0)}% sudah menerima MBG` : '—';
+
+            const totalDilayani = raw.sppgSurvey.reduce((s, d) => s + d.total, 0);
+            document.getElementById('kpi-sppg-survey').textContent = fmtN(raw.sppgSurvey.length);
+            document.getElementById('kpi-sppg-survey-sub').textContent = `${fmtN(totalDilayani)} orang dilayani`;
+
+            const capaian = overallCapaian();
+            document.getElementById('kpi-capaian').textContent = pctFmt(capaian);
+        }
+
+        function renderTargetRealisasi() {
+            const rows = aggregateTargetRealisasi();
+            const el = document.getElementById('target-realisasi-body');
+            el.innerHTML = GROUP_ORDER.map(group => {
+                const items = rows.filter(r => r.group === group);
+                const rowsHtml = items.map(r => {
+                    const cls = ratioClass(r.ratio);
+                    const color = RATIO_COLOR[cls];
+                    const width = r.ratio == null ? 0 : Math.min(r.ratio, 1) * 100;
+                    return `
+                    <div class="flex items-center gap-3 py-1.5">
+                        <span class="w-20 shrink-0 text-xs font-semibold text-slate-600">${r.label}</span>
+                        <div class="flex-1 prog-track"><div class="prog-fill" style="width:${width}%;background:${color}"></div></div>
+                        <span class="w-24 shrink-0 text-right text-xs text-slate-500 tabular-nums">${fmtN(r.realisasi)}/${fmtN(r.target)}</span>
+                        <span class="w-14 shrink-0 text-right text-xs font-bold tabular-nums" style="color:${color}">${pctFmt(r.ratio)}</span>
+                    </div>`;
+                }).join('');
+                return `
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${GROUP_COLOR[group]}"></span>
+                        <h4 class="text-sm font-bold text-slate-800">${group}</h4>
+                    </div>
+                    ${rowsHtml}
+                </div>`;
+            }).join('');
+        }
+
+        function renderKecamatanTable() {
+            const rows = buildKecamatanRows();
+            const tbody = document.getElementById('kecamatan-table-body');
+            if (rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-slate-500">Tidak ada data untuk ditampilkan</td></tr>';
+                return;
+            }
+            tbody.innerHTML = rows.map(r => {
+                const ratio = r.target > 0 ? r.realisasi / r.target : null;
+                const cls = ratioClass(ratio);
+                const color = RATIO_COLOR[cls];
+                return `
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="px-4 py-2.5 font-medium text-slate-800">${r.kecamatan}</td>
+                    <td class="px-3 py-2.5 text-center">${fmtN(r.sppg)}</td>
+                    <td class="px-3 py-2.5 text-center">${fmtN(r.sekolah)}</td>
+                    <td class="px-3 py-2.5 text-center">${fmtN(r.posyandu)}</td>
+                    <td class="px-3 py-2.5 text-center">${fmtN(r.laporanSppg)}</td>
+                    <td class="px-4 py-2.5 text-center font-bold" style="color:${color}">${pctFmt(ratio)}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function statusBar(sudah, belum) {
+            const total = sudah + belum;
+            const pctSudah = total > 0 ? (sudah / total) * 100 : 0;
+            return `
+            <div class="prog-track flex overflow-hidden">
+                <div style="width:${pctSudah}%;background:#10b981" class="h-full"></div>
+                <div style="width:${100 - pctSudah}%;background:#f59e0b" class="h-full"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                <span>Sudah: <b class="text-emerald-600">${fmtN(sudah)}</b></span>
+                <span>Belum: <b class="text-amber-600">${fmtN(belum)}</b></span>
+            </div>`;
+        }
+
+        function renderInstansiPanels() {
+            const sekolahSudah = raw.sekolah.filter(d => d.status === 'Sudah').length;
+            const sekolahBelum = raw.sekolah.length - sekolahSudah;
+            const totalMurid = raw.sekolah.reduce((s, d) => s + d.murid, 0);
+
+            const posyanduSudah = raw.posyandu.filter(d => d.status === 'Sudah').length;
+            const posyanduBelum = raw.posyandu.length - posyanduSudah;
+            const totalBalita = raw.posyandu.reduce((s, d) => s + d.balita, 0);
+            const totalBumilBusui = raw.posyandu.reduce((s, d) => s + d.bumil + d.busui, 0);
+
+            const totalDilayani = raw.sppgSurvey.reduce((s, d) => s + d.total, 0);
+
+            const cards = [
+                {
+                    icon: 'school', color: 'text-blue-600', bg: 'bg-blue-50', title: 'Sekolah',
+                    total: raw.sekolah.length,
+                    metrics: `${fmtN(totalMurid)} murid terdata`,
+                    bar: statusBar(sekolahSudah, sekolahBelum),
+                    href: 'Dashboard%20Monitoring%20MBG%20(Standalone).html',
+                },
+                {
+                    icon: 'heart-pulse', color: 'text-pink-600', bg: 'bg-pink-50', title: 'Posyandu',
+                    total: raw.posyandu.length,
+                    metrics: `${fmtN(totalBalita)} balita · ${fmtN(totalBumilBusui)} bumil/busui`,
+                    bar: statusBar(posyanduSudah, posyanduBelum),
+                    href: 'Dashboard%20Monitoring%20MBG%20(Standalone)%20POSYANDU.html',
+                },
+                {
+                    icon: 'chef-hat', color: 'text-amber-600', bg: 'bg-amber-50', title: 'SPPG (Laporan Realisasi)',
+                    total: raw.sppgSurvey.length,
+                    metrics: `${fmtN(totalDilayani)} orang dilayani`,
+                    bar: '<p class="text-[11px] text-slate-400 mt-1">Laporan langsung dari dapur SPPG, bukan status operasional unit.</p>',
+                    href: 'Dashboard%20Monitoring%20MBG%20(Standalone)%20KPPG.html',
+                },
+            ];
+
+            document.getElementById('instansi-grid').innerHTML = cards.map(c => `
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="${c.bg} ${c.color} p-2.5 rounded-xl"><i data-lucide="${c.icon}" class="w-5 h-5"></i></div>
+                        <div>
+                            <h4 class="font-bold text-slate-900">${c.title}</h4>
+                            <p class="text-xs text-slate-500">${fmtN(c.total)} unit terdata</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-slate-600 mb-3">${c.metrics}</p>
+                    <div class="mb-4">${c.bar}</div>
+                    <a href="${c.href}" target="_blank" rel="noopener"
+                        class="mt-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-50 hover:bg-brand-light text-slate-700 hover:text-brand-dark rounded-xl font-semibold text-sm transition-colors border border-slate-200 hover:border-brand">
+                        Lihat Detail Lengkap <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+            `).join('');
+        }
+
+        function renderAll() {
+            renderKPI();
+            renderMapMarkers();
+            renderTargetRealisasi();
+            renderKecamatanTable();
+            renderInstansiPanels();
+            lucide.createIcons();
+        }
+
+        async function loadAll() {
+            const btn = document.getElementById('btn-refresh');
+            btn.disabled = true;
+            btn.classList.add('opacity-60');
+            const errors = [];
+            const tasks = [
+                fetchJSON(API.korwil).then(j => raw.korwil = normalizeKorwilList(j.data || [])).catch(() => errors.push('Master SPPG')),
+                fetchJSON(API.persiapan).then(j => raw.persiapan = normalizePersiapanList(j.data || [])).catch(() => errors.push('SPPG Persiapan')),
+                fetchJSON(API.sekolah).then(j => raw.sekolah = normalizeSekolahList(j.data || [])).catch(() => errors.push('Sekolah')),
+                fetchJSON(API.posyandu).then(j => raw.posyandu = normalizePosyanduList(j.data || [])).catch(() => errors.push('Posyandu')),
+                fetchJSON(API.sppgSurvey).then(j => raw.sppgSurvey = normalizeSppgSurveyList(j.data || [])).catch(() => errors.push('Laporan SPPG')),
+                fetchJSON(API.target).then(j => raw.target = normalizeTargetList((j.data && (j.data.info || j.data)) || [])).catch(() => errors.push('Target Penerima Manfaat')),
+            ];
+            await Promise.allSettled(tasks);
+
+            const banner = document.getElementById('error-banner');
+            if (errors.length > 0) {
+                document.getElementById('error-banner-text').textContent = `Sebagian data gagal dimuat dari server: ${errors.join(', ')}. Statistik terkait mungkin tidak lengkap.`;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            renderAll();
+            document.getElementById('last-updated').textContent = 'Terakhir diperbarui: ' + new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+            btn.disabled = false;
+            btn.classList.remove('opacity-60');
+        }
+
+        function updateDateTime() {
+            document.getElementById('current-date').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDateTime();
+            initMap();
+            document.getElementById('btn-refresh').addEventListener('click', loadAll);
+            loadAll();
+        });
+    </script>
+</body>
+
+</html>
