@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Yayasan SPPG | Kabupaten Bandung</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#0f172a',
+                        secondary: '#334155',
+                        accent: '#0ea5e9',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc;
+            background-image: linear-gradient(to bottom, #f1f5f9 0%, #f8fafc 100%);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        @keyframes slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-slide-up {
+            animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .glass-header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .rekap-chip {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .rekap-chip.active {
+            background-image: linear-gradient(to right, #0ea5e9, #0284c7);
+            color: white;
+            border-color: transparent;
+        }
+
+        .sppg-list-scroll {
+            max-height: 260px;
+        }
+
+        .chevron-icon {
+            transition: transform 0.25s ease;
+        }
+
+        .yayasan-card.collapsed .chevron-icon {
+            transform: rotate(-90deg);
+        }
+
+        .yayasan-card.collapsed .yayasan-body {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="glass-header sticky top-0 z-40 w-full py-4 px-4 md:px-8">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-slate-900 text-white p-2 rounded-lg shadow-lg">
+                    <i data-lucide="landmark" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 leading-tight">Dashboard Yayasan SPPG</h1>
+                    <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">Kabupaten Bandung</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4 bg-white border border-slate-200 rounded-full px-4 py-2 shadow-sm">
+                <i data-lucide="calendar" class="w-4 h-4 text-slate-400"></i>
+                <span id="current-date" class="text-sm font-semibold text-slate-700">Memuat tanggal...</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-4 md:p-8 flex-grow">
+
+        <!-- Header -->
+        <header class="mb-8 flex flex-col xl:flex-row justify-between items-end gap-6 animate-slide-up"
+            style="animation-delay: 0ms;">
+            <div class="w-full xl:w-auto">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">Data Yayasan</h2>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200">Versi Korwil</span>
+                </div>
+                <p class="text-slate-500 mt-2 text-lg">Rekapitulasi Yayasan Mitra beserta daftar SPPG yang
+                    dikelolanya.</p>
+            </div>
+        </header>
+
+        <!-- Counters -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 animate-slide-up" style="animation-delay: 50ms;">
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-4 hover:border-sky-300 transition-colors">
+                <div class="bg-sky-50 text-sky-600 p-3 rounded-xl border border-sky-100">
+                    <i data-lucide="landmark" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wide mb-1">Total Yayasan</p>
+                    <h3 class="text-2xl font-extrabold text-slate-900"><span id="count-yayasan">0</span> <span
+                            class="text-sm font-medium text-slate-400 normal-case tracking-normal">Yayasan</span></h3>
+                </div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-4 hover:border-blue-300 transition-colors">
+                <div class="bg-blue-50 text-blue-600 p-3 rounded-xl border border-blue-100">
+                    <i data-lucide="building-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wide mb-1">Total SPPG Dibawah Yayasan</p>
+                    <h3 class="text-2xl font-extrabold text-slate-900"><span id="count-sppg">0</span> <span
+                            class="text-sm font-medium text-slate-400 normal-case tracking-normal">Unit</span></h3>
+                </div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-4 hover:border-emerald-300 transition-colors">
+                <div class="bg-emerald-50 text-emerald-600 p-3 rounded-xl border border-emerald-100">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wide mb-1">SPPG Beroperasi</p>
+                    <h3 class="text-2xl font-extrabold text-slate-900"><span id="count-beroperasi">0</span> <span
+                            class="text-sm font-medium text-slate-400 normal-case tracking-normal">Unit</span></h3>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <div class="flex gap-2 mb-6 border-b border-slate-200 overflow-x-auto custom-scrollbar animate-slide-up"
+            style="animation-delay: 100ms;">
+            <button id="btn-tab-yayasan"
+                class="px-5 py-3 font-bold text-accent border-b-2 border-accent transition-colors whitespace-nowrap flex items-center gap-2">
+                <i data-lucide="landmark" class="w-4 h-4"></i> Yayasan
+            </button>
+        </div>
+
+        <!-- TAB: YAYASAN -->
+        <section id="tab-content-yayasan" class="animate-slide-up block" style="animation-delay: 150ms;">
+
+            <!-- Controls -->
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-900 tracking-tight">Grid Yayasan Mitra</h3>
+                    <p class="text-slate-500 text-sm mt-1">Klik kartu untuk membuka/tutup daftar SPPG.</p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+                    <button id="btn-toggle-all"
+                        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-2xl font-semibold transition-all shadow-sm text-sm w-full sm:w-auto">
+                        <i data-lucide="chevrons-down-up" class="w-4 h-4"></i>
+                        <span id="btn-toggle-all-label">Tutup Semua</span>
+                    </button>
+
+                    <button id="btn-export-yayasan"
+                        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-semibold transition-all shadow-sm focus:ring-2 focus:ring-emerald-500 text-sm w-full sm:w-auto">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span class="whitespace-nowrap">Export Excel</span>
+                    </button>
+
+                    <!-- Sort -->
+                    <div class="relative w-full sm:w-56 group">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="arrow-up-down"
+                                class="h-4 w-4 text-slate-400 group-hover:text-accent transition-colors"></i>
+                        </div>
+                        <select id="sort-select"
+                            class="appearance-none block w-full pl-10 pr-10 py-2.5 border border-slate-200/80 rounded-2xl leading-5 bg-white/80 backdrop-blur-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent sm:text-sm transition-all shadow-sm cursor-pointer hover:border-slate-300 font-medium">
+                            <option value="nama-asc">Nama Yayasan A-Z</option>
+                            <option value="jumlah-desc">Jumlah SPPG Terbanyak</option>
+                            <option value="jumlah-asc">Jumlah SPPG Tersedikit</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+                            <div class="bg-slate-100 p-1 rounded-md">
+                                <i data-lucide="chevron-down" class="h-3 w-3 text-slate-500"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filter Kecamatan -->
+                    <div class="relative w-full sm:w-56 group">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="filter"
+                                class="h-4 w-4 text-slate-400 group-hover:text-accent transition-colors"></i>
+                        </div>
+                        <select id="filter-kecamatan"
+                            class="appearance-none block w-full pl-10 pr-10 py-2.5 border border-slate-200/80 rounded-2xl leading-5 bg-white/80 backdrop-blur-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent sm:text-sm transition-all shadow-sm cursor-pointer hover:border-slate-300 font-medium">
+                            <option value="">Semua Kecamatan</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+                            <div class="bg-slate-100 p-1 rounded-md">
+                                <i data-lucide="chevron-down" class="h-3 w-3 text-slate-500"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search -->
+                    <div class="relative w-full sm:w-80 group">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="search"
+                                class="h-4 w-4 text-slate-400 group-focus-within:text-accent transition-colors"></i>
+                        </div>
+                        <input type="text" id="search-input"
+                            class="block w-full pl-10 pr-4 py-2.5 border border-slate-200/80 rounded-2xl leading-5 bg-white/80 backdrop-blur-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent sm:text-sm transition-all shadow-sm hover:border-slate-300 font-medium"
+                            placeholder="Cari Yayasan atau Nama SPPG...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid Container -->
+            <main id="yayasan-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5 min-h-[300px]">
+                <div class="bg-white h-64 rounded-2xl border border-slate-200 animate-pulse"></div>
+                <div class="bg-white h-64 rounded-2xl border border-slate-200 animate-pulse"></div>
+                <div class="bg-white h-64 rounded-2xl border border-slate-200 animate-pulse"></div>
+                <div class="bg-white h-64 rounded-2xl border border-slate-200 animate-pulse"></div>
+            </main>
+
+            <!-- Empty State -->
+            <div id="no-results" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
+                <div class="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="search-x" class="h-10 w-10 text-slate-400"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Data Tidak Ditemukan</h3>
+                <p class="text-slate-500 mt-2 max-w-xs mx-auto">Kami tidak dapat menemukan yayasan atau SPPG yang cocok
+                    dengan kata kunci pencarian Anda.</p>
+            </div>
+        </section>
+
+        <footer class="mt-12 py-6 border-t border-slate-200 text-center">
+            <p class="text-sm text-slate-500">© 2026 Pemerintah Kabupaten Bandung. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const els = {
+                dateEl: document.getElementById('current-date'),
+                yayasanGrid: document.getElementById('yayasan-grid'),
+                noResults: document.getElementById('no-results'),
+                searchInput: document.getElementById('search-input'),
+                filterKecamatan: document.getElementById('filter-kecamatan'),
+                sortSelect: document.getElementById('sort-select'),
+                btnExport: document.getElementById('btn-export-yayasan'),
+                btnToggleAll: document.getElementById('btn-toggle-all'),
+                btnToggleAllLabel: document.getElementById('btn-toggle-all-label'),
+                countYayasan: document.getElementById('count-yayasan'),
+                countSppg: document.getElementById('count-sppg'),
+                countBeroperasi: document.getElementById('count-beroperasi')
+            };
+
+            const API_URL = 'https://api.bandungkab.go.id/api/data/mbg---sppg';
+
+            let state = {
+                rawData: [],       // all normalized sppg items that have a yayasan
+                yayasanGroups: [],  // [{ yayasan, items: [] }]
+                displayGroups: [],
+                allCollapsed: false
+            };
+
+            // --- DATE TIME ---
+            function updateDateTime() {
+                const now = new Date();
+                els.dateEl.textContent = now.toLocaleDateString('id-ID', {
+                    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
+                });
+            }
+            updateDateTime();
+
+            function escapeHtml(str) {
+                return String(str ?? '').replace(/[&<>"']/g, c => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[c]));
+            }
+
+            // --- DATA NORMALIZATION ---
+            function normalizeItem(item) {
+                const d = item.detail || {};
+
+                let alamatClean = d.alamat || '';
+                const latIdx = alamatClean.indexOf('Lat:');
+                if (latIdx > -1) alamatClean = alamatClean.substring(0, latIdx).trim();
+
+                let namaKa = d.nama_ka_sppg || '-';
+                if (namaKa.includes('`')) namaKa = namaKa.split('`')[0].trim();
+
+                return {
+                    id: item.id,
+                    idSppg: d.id_sppg || '-',
+                    kode: d.kode || '-',
+                    nama: d.nama || 'Tanpa Nama',
+                    provinsi: d.provinsi || '',
+                    kab: d.kab || '',
+                    kecamatan: (d.kecamatan || '').trim(),
+                    desa: (d.desa || '').trim(),
+                    alamat: alamatClean,
+                    jenis: d.jenis || '-',
+                    status: d.status || 'Unknown',
+                    mulaiOpsnal: d.mulai_opsnal || '-',
+                    namaKaSppg: namaKa || '-',
+                    hpKaSppg: d.hp_ka_sppg || '-',
+                    emailKaSppg: d.email_ka_sppg || '-',
+                    yayasan: (d.yayasan || '').trim()
+                };
+            }
+
+            function getStatusCategory(statusStr) {
+                if (!statusStr) return 'lainnya';
+                const s = statusStr.toLowerCase();
+                if (s.includes('henti')) return 'berhenti';
+                if (s.includes('belum')) return 'belum_operasional';
+                if (s.includes('operasi')) return 'beroperasi';
+                if (s.includes('aktif')) return 'belum_operasional';
+                if (s.includes('siap')) return 'belum_operasional';
+                return 'lainnya';
+            }
+
+            function statusBadgeClass(statusStr) {
+                const cat = getStatusCategory(statusStr);
+                if (cat === 'beroperasi') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                if (cat === 'berhenti') return 'bg-red-50 text-red-700 border-red-200';
+                if (cat === 'belum_operasional') return 'bg-amber-50 text-amber-700 border-amber-200';
+                return 'bg-slate-50 text-slate-600 border-slate-200';
+            }
+
+            // --- GROUP BY YAYASAN ---
+            function groupByYayasan(data) {
+                const map = new Map();
+                data.forEach(item => {
+                    if (!item.yayasan) return;
+                    if (!map.has(item.yayasan)) map.set(item.yayasan, []);
+                    map.get(item.yayasan).push(item);
+                });
+                return Array.from(map.entries()).map(([yayasan, items]) => ({ yayasan, items }));
+            }
+
+            function sortGroups(groups, sortVal) {
+                const sorted = [...groups];
+                if (sortVal === 'jumlah-desc') {
+                    sorted.sort((a, b) => b.items.length - a.items.length || a.yayasan.localeCompare(b.yayasan));
+                } else if (sortVal === 'jumlah-asc') {
+                    sorted.sort((a, b) => a.items.length - b.items.length || a.yayasan.localeCompare(b.yayasan));
+                } else {
+                    sorted.sort((a, b) => a.yayasan.localeCompare(b.yayasan));
+                }
+                return sorted;
+            }
+
+            // --- RENDER ---
+            function renderYayasanGrid(groups) {
+                els.noResults.classList.toggle('hidden', groups.length > 0);
+                if (groups.length === 0) { els.yayasanGrid.innerHTML = ''; return; }
+
+                const cards = groups.map((group, gIdx) => {
+                    const sppgRows = group.items.map((sppg, i) => `
+                        <div class="flex items-start gap-3 py-3 ${i > 0 ? 'border-t border-slate-100' : ''}">
+                            <span class="w-6 h-6 rounded bg-sky-50 text-sky-600 text-xs font-bold flex items-center justify-center shrink-0 shadow-sm mt-0.5">${i + 1}</span>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-start justify-between gap-2 mb-1">
+                                    <h5 class="text-sm font-bold text-slate-800 leading-tight">${escapeHtml(sppg.nama)}</h5>
+                                    <span class="px-2 py-0.5 rounded-lg text-[10px] uppercase font-bold tracking-wider border shadow-sm shrink-0 ${statusBadgeClass(sppg.status)}">${escapeHtml(sppg.status)}</span>
+                                </div>
+                                <p class="text-[10px] text-slate-400 mb-1 font-mono">Kode: ${escapeHtml(sppg.kode)} | ID: ${escapeHtml(sppg.idSppg)}</p>
+                                <div class="flex items-start gap-2 mb-1">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i>
+                                    <p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(sppg.kecamatan)}${sppg.desa ? ', ' + escapeHtml(sppg.desa) : ''} — ${escapeHtml(sppg.alamat) || '-'}</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                    <p class="text-xs text-slate-500">${escapeHtml(sppg.namaKaSppg)} ${sppg.hpKaSppg && sppg.hpKaSppg !== '-' ? '· ' + escapeHtml(sppg.hpKaSppg) : ''}</p>
+                                </div>
+                            </div>
+                        </div>`).join('');
+
+                    return `
+                    <div class="yayasan-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" data-group-index="${gIdx}">
+                        <button type="button" class="yayasan-toggle w-full flex items-center justify-between gap-3 p-5 text-left hover:bg-slate-50 transition-colors">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="bg-sky-50 text-sky-600 p-2.5 rounded-xl border border-sky-100 shrink-0">
+                                    <i data-lucide="landmark" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="text-sm font-bold text-slate-900 leading-tight truncate">${escapeHtml(group.yayasan)}</h4>
+                                    <p class="text-xs text-slate-400 mt-0.5">${group.items.length} SPPG</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-xs font-bold px-2 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-100">${group.items.length}</span>
+                                <i data-lucide="chevron-down" class="chevron-icon w-4 h-4 text-slate-400"></i>
+                            </div>
+                        </button>
+                        <div class="yayasan-body border-t border-slate-100">
+                            <div class="sppg-list-scroll overflow-y-auto custom-scrollbar px-5">
+                                ${sppgRows}
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                els.yayasanGrid.innerHTML = cards;
+                lucide.createIcons();
+
+                els.yayasanGrid.querySelectorAll('.yayasan-toggle').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        btn.closest('.yayasan-card').classList.toggle('collapsed');
+                    });
+                });
+            }
+
+            // --- FILTER / SORT ---
+            function filterAndRender() {
+                const term = els.searchInput.value.toLowerCase().trim();
+                const kecFilter = els.filterKecamatan.value;
+                const sortVal = els.sortSelect.value;
+
+                let groups = state.yayasanGroups
+                    .map(g => {
+                        let items = g.items;
+                        if (kecFilter) items = items.filter(item => item.kecamatan === kecFilter);
+
+                        if (term) {
+                            const yayasanMatches = g.yayasan.toLowerCase().includes(term);
+                            items = yayasanMatches ? items : items.filter(item =>
+                                item.nama.toLowerCase().includes(term) ||
+                                item.kecamatan.toLowerCase().includes(term) ||
+                                item.desa.toLowerCase().includes(term) ||
+                                item.namaKaSppg.toLowerCase().includes(term)
+                            );
+                        }
+
+                        return { yayasan: g.yayasan, items };
+                    })
+                    .filter(g => g.items.length > 0);
+
+                groups = sortGroups(groups, sortVal);
+                state.displayGroups = groups;
+
+                renderYayasanGrid(groups);
+                updateCounters(groups);
+                if (state.allCollapsed) {
+                    els.yayasanGrid.querySelectorAll('.yayasan-card').forEach(c => c.classList.add('collapsed'));
+                }
+            }
+
+            function updateCounters(groups) {
+                const visibleItems = groups.reduce((acc, g) => acc + g.items.length, 0);
+                const beroperasi = groups.reduce((acc, g) => acc + g.items.filter(d => getStatusCategory(d.status) === 'beroperasi').length, 0);
+
+                els.countYayasan.textContent = new Intl.NumberFormat('id-ID').format(groups.length);
+                els.countSppg.textContent = new Intl.NumberFormat('id-ID').format(visibleItems);
+                els.countBeroperasi.textContent = new Intl.NumberFormat('id-ID').format(beroperasi);
+            }
+
+            // --- FETCH DATA ---
+            async function fetchData() {
+                try {
+                    const res = await fetch(API_URL).then(r => r.json());
+                    const allItems = (res.data || []).map(normalizeItem);
+
+                    state.rawData = allItems.filter(item => item.yayasan);
+                    state.yayasanGroups = groupByYayasan(state.rawData);
+
+                    const kecamatans = [...new Set(state.rawData.map(d => d.kecamatan).filter(k => k))].sort();
+                    els.filterKecamatan.innerHTML = `<option value="">Semua Kecamatan</option>` + kecamatans.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+
+                    filterAndRender();
+                } catch (err) {
+                    els.yayasanGrid.innerHTML = `<div class="lg:col-span-2 p-8 bg-red-50 text-red-600 rounded-2xl text-center border border-red-200">Gagal memuat data yayasan: ${escapeHtml(err.message)}</div>`;
+                }
+            }
+
+            // --- EXPORT ---
+            function handleExport() {
+                if (!state.displayGroups || state.displayGroups.length === 0) { alert('Tidak ada data untuk di-export.'); return; }
+
+                const exportData = [];
+                const merges = [];
+                let rowCursor = 1; // row 0 is the header row
+
+                state.displayGroups.forEach(group => {
+                    group.items.forEach((sppg, idx) => {
+                        exportData.push({
+                            'Yayasan': group.yayasan,
+                            'No Urut SPPG': idx + 1,
+                            'Kode SPPG': sppg.kode,
+                            'ID SPPG': sppg.idSppg,
+                            'Nama SPPG': sppg.nama,
+                            'Jenis': sppg.jenis,
+                            'Status': sppg.status,
+                            'Mulai Operasional': sppg.mulaiOpsnal,
+                            'Provinsi': sppg.provinsi,
+                            'Kabupaten': sppg.kab,
+                            'Kecamatan': sppg.kecamatan,
+                            'Desa': sppg.desa,
+                            'Alamat': sppg.alamat,
+                            'Nama Ka. SPPG': sppg.namaKaSppg,
+                            'HP Ka. SPPG': sppg.hpKaSppg,
+                            'Email Ka. SPPG': sppg.emailKaSppg
+                        });
+                    });
+
+                    const rowSpan = group.items.length;
+                    if (rowSpan > 1) {
+                        merges.push({ s: { r: rowCursor, c: 0 }, e: { r: rowCursor + rowSpan - 1, c: 0 } });
+                    }
+                    rowCursor += rowSpan;
+                });
+
+                const originalText = els.btnExport.innerHTML;
+                els.btnExport.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Memproses...</span>`;
+                els.btnExport.disabled = true;
+
+                setTimeout(() => {
+                    try {
+                        const ws = XLSX.utils.json_to_sheet(exportData);
+                        ws['!merges'] = merges;
+                        const wb = XLSX.utils.book_new();
+                        XLSX.utils.book_append_sheet(wb, ws, "Yayasan SPPG");
+                        const dateStr = new Date().toISOString().slice(0, 10);
+                        XLSX.writeFile(wb, `Data_Yayasan_SPPG_${dateStr}.xlsx`);
+                    } catch (err) {
+                        alert('Gagal mengekspor data: ' + err.message);
+                    } finally {
+                        els.btnExport.innerHTML = originalText;
+                        lucide.createIcons();
+                        els.btnExport.disabled = false;
+                    }
+                }, 100);
+            }
+
+            // --- EVENTS ---
+            els.searchInput.addEventListener('input', filterAndRender);
+            els.filterKecamatan.addEventListener('change', filterAndRender);
+            els.sortSelect.addEventListener('change', filterAndRender);
+            els.btnExport.addEventListener('click', handleExport);
+
+            els.btnToggleAll.addEventListener('click', () => {
+                state.allCollapsed = !state.allCollapsed;
+                els.yayasanGrid.querySelectorAll('.yayasan-card').forEach(card => {
+                    card.classList.toggle('collapsed', state.allCollapsed);
+                });
+                els.btnToggleAllLabel.textContent = state.allCollapsed ? 'Buka Semua' : 'Tutup Semua';
+                const icon = els.btnToggleAll.querySelector('i');
+                icon.setAttribute('data-lucide', state.allCollapsed ? 'chevrons-up-down' : 'chevrons-down-up');
+                lucide.createIcons();
+            });
+
+            // Initialization
+            fetchData();
+        });
+    </script>
+</body>
+
+</html>
