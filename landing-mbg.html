@@ -1,0 +1,3182 @@
+
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Satgas MBG - Makan Bergizi Gratis Kab. Bandung</title>
+    <meta name="description" content="Platform data terpadu Satuan Tugas Makan Bergizi Gratis Kabupaten Bandung.">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Leaflet (Peta Sebaran SPPG) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f4fbf0',
+                            100: '#e5f6db',
+                            200: '#cbeebd',
+                            300: '#a5e090',
+                            400: '#7bc85f', // Main green
+                            500: '#5ab03c',
+                            600: '#438a2a',
+                            700: '#346d23',
+                            800: '#2b561f',
+                            900: '#24471b',
+                            950: '#11290d',
+                        },
+                        surface: {
+                            50: '#ffffff',
+                            100: '#f8fafc',
+                            200: '#f1f5f9',
+                        },
+                        dark: {
+                            800: '#1e2532',
+                            900: '#151a23',
+                        }
+                    },
+                    backgroundImage: {
+                        'hero-gradient': 'linear-gradient(145deg, #e4fbcc 0%, #b2e87a 100%)',
+                        'glass-gradient': 'linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.1) 100%)',
+                        'green-gradient': 'linear-gradient(135deg, #7bc85f 0%, #5ab03c 100%)',
+                    },
+                    boxShadow: {
+                        'soft': '0 20px 40px -15px rgba(0,0,0,0.03)',
+                        'softer': '0 10px 25px -5px rgba(0,0,0,0.02)',
+                        'glow': '0 10px 40px -10px rgba(123, 200, 95, 0.5)',
+                        'mockup': '0 40px 80px -20px rgba(0, 0, 0, 0.12), 0 20px 40px -10px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255,255,255,1)',
+                        'card': '0 4px 20px -2px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.02)',
+                        'card-hover': '0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #1a202c;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .bg-stripes {
+            background-image: repeating-linear-gradient(45deg,
+                    transparent,
+                    transparent 20px,
+                    rgba(255, 255, 255, 0.15) 20px,
+                    rgba(255, 255, 255, 0.15) 40px);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        /* Prevent Squishing */
+        .no-squish {
+            flex-shrink: 0;
+        }
+
+        /* Hide Scrollbar for Sliders but keep functionality */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            /* IE and Edge */
+            scrollbar-width: none;
+            /* Firefox */
+            cursor: grab;
+        }
+
+        .hide-scrollbar:active {
+            cursor: grabbing;
+        }
+
+        /* Hover Lift Animation */
+        .hover-lift {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .hover-lift:hover {
+            transform: translateY(-6px);
+        }
+
+        /* Chart Animations */
+        @keyframes drawLine {
+            from {
+                stroke-dashoffset: 1000;
+            }
+
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .animate-line {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: drawLine 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .delay-100 {
+            animation-delay: 0.1s;
+        }
+
+        .delay-200 {
+            animation-delay: 0.2s;
+        }
+
+        .delay-300 {
+            animation-delay: 0.3s;
+        }
+
+        .delay-400 {
+            animation-delay: 0.4s;
+        }
+
+        /* Tab pills (SPPG Peta/Daftar, Target Realisasi) */
+        .sppg-tab-btn.active,
+        .tr-tab-btn.active {
+            background: #fff;
+            color: #111827;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        .tr-tab-btn.active {
+            background: #5ab03c;
+            color: #fff;
+        }
+
+        .sppg-tab-btn:not(.active),
+        .tr-tab-btn:not(.active) {
+            color: #4b5563;
+        }
+
+        /* Status chip filter (Laporan Harian) */
+        .lap-status-chip {
+            background: #fff;
+            border-color: #e5e7eb;
+            color: #4b5563;
+        }
+
+        .lap-status-chip.active {
+            background: #151a23;
+            border-color: #151a23;
+            color: #fff;
+        }
+
+        /* Kecamatan accordion */
+        .kec-item.open .kec-caret {
+            transform: rotate(180deg);
+        }
+
+        .kec-item.open .kec-body {
+            max-height: 200px;
+            padding-top: 0.75rem;
+        }
+
+        .kec-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+        }
+
+        /* Leaflet marker popup tweak to match card system */
+        .leaflet-popup-content-wrapper {
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .leaflet-popup-content {
+            margin: 12px 14px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        #sppg-map {
+            z-index: 0;
+        }
+
+        /* Skeleton shimmer: applied to elements while live data is loading. Keeps the
+           element's own text/dimensions for layout, just hides the content behind a
+           moving gradient so nothing readable (placeholder or otherwise) is shown. */
+        .skeleton {
+            color: transparent !important;
+            background: linear-gradient(90deg, #eef1f4 25%, #e4e8ec 37%, #eef1f4 63%);
+            background-size: 400% 100%;
+            animation: skeleton-shimmer 1.4s ease infinite;
+            border-radius: 0.5rem;
+            pointer-events: none;
+        }
+
+        .skeleton * {
+            visibility: hidden;
+        }
+
+        @keyframes skeleton-shimmer {
+            0% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0 50%;
+            }
+        }
+
+        .skeleton-block {
+            display: block;
+        }
+    </style>
+</head>
+
+<body class="overflow-x-hidden selection:bg-brand-200 selection:text-brand-900">
+
+    <header class="fixed top-6 left-0 right-0 z-50 px-4 sm:px-6 lg:px-8 flex justify-center pointer-events-none">
+        <div
+            class="glass-panel rounded-full px-3 py-2.5 flex items-center justify-between w-full max-w-6xl shadow-soft pointer-events-auto transition-all duration-300">
+
+            <!-- Logo -->
+            <a href="#" class="flex items-center gap-2.5 group pl-2">
+                <img src="https://mbg.bandungkab.go.id/assets/image/mbg.png" alt="Logo Satgas MBG"
+                    class="w-10 h-10 rounded-full object-cover flex-shrink-0 shadow-glow group-hover:scale-105 transition-transform duration-300">
+                <span class="font-bold text-[1.1rem] tracking-tight text-gray-900 whitespace-nowrap">Satgas<span
+                        class="text-brand-600">MBG</span></span>
+            </a>
+
+            <!-- Desktop Menu -->
+            <nav class="hidden lg:flex items-center bg-gray-100/50 rounded-full p-1 border border-white/60">
+                <a href="#beranda"
+                    class="px-5 py-2 rounded-full bg-white shadow-sm text-gray-900 text-sm font-bold transition-all">Beranda</a>
+                <a href="#fitur"
+                    class="px-5 py-2 rounded-full text-gray-600 hover:text-gray-900 hover:bg-white/50 text-sm font-semibold transition-all">Fitur</a>
+                <a href="#data-sppg"
+                    class="px-5 py-2 rounded-full text-gray-600 hover:text-gray-900 hover:bg-white/50 text-sm font-semibold transition-all">Data
+                    SPPG</a>
+                <a href="#sppg-3t"
+                    class="px-5 py-2 rounded-full text-gray-600 hover:text-gray-900 hover:bg-white/50 text-sm font-semibold transition-all">Wilayah
+                    3T</a>
+                <a href="#target-realisasi"
+                    class="px-5 py-2 rounded-full text-gray-600 hover:text-gray-900 hover:bg-white/50 text-sm font-semibold transition-all">Target
+                    Realisasi</a>
+                <a href="#laporan-harian"
+                    class="px-5 py-2 rounded-full text-gray-600 hover:text-gray-900 hover:bg-white/50 text-sm font-semibold transition-all">Laporan
+                    Harian</a>
+            </nav>
+
+            <!-- Actions -->
+            <div class="hidden sm:flex items-center gap-2 pr-1">
+                <a href="https://play.google.com/store/apps/details?id=com.diskominfo.mbg_flutter_2025&hl=id"
+                    target="_blank" rel="noopener"
+                    class="bg-gray-900 hover:bg-gray-800 text-white px-6 py-2.5 rounded-full text-sm font-bold transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-2 whitespace-nowrap">
+                    Unduh App <i class="ph-bold ph-download-simple"></i>
+                </a>
+            </div>
+
+            <!-- Mobile Menu Toggle -->
+            <button class="sm:hidden text-gray-700 p-2 pr-4 hover:text-brand-600 transition-colors">
+                <i class="ph-bold ph-list text-2xl"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="pt-32 pb-20 lg:pt-36 relative" id="beranda">
+        <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative">
+
+            <!-- Hero Green Background Block -->
+            <div
+                class="relative w-full rounded-[2.5rem] md:rounded-[3.5rem] bg-hero-gradient overflow-hidden pt-24 pb-72 px-4 sm:px-10 text-center border border-white/60 shadow-softer">
+                <div class="absolute inset-0 bg-stripes opacity-20 pointer-events-none mix-blend-overlay"></div>
+                <div
+                    class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-3xl h-[400px] bg-white/20 blur-[100px] rounded-full pointer-events-none">
+                </div>
+
+                <div class="relative z-10 max-w-4xl mx-auto">
+                    <!-- Trust Badge -->
+                    <div
+                        class="inline-flex items-center gap-3 bg-white/90 backdrop-blur-md border border-white rounded-full p-1.5 pr-5 mb-8 shadow-sm animate-fade-in">
+                        <div class="flex -space-x-2">
+                            <img class="w-8 h-8 rounded-full border-2 border-white object-cover"
+                                src="https://placehold.co/100x100/3b82f6/ffffff?text=KS" alt="User">
+                            <img class="w-8 h-8 rounded-full border-2 border-white object-cover"
+                                src="https://placehold.co/100x100/ef4444/ffffff?text=GP" alt="User">
+                            <img class="w-8 h-8 rounded-full border-2 border-white object-cover"
+                                src="https://placehold.co/100x100/10b981/ffffff?text=SG" alt="User">
+                        </div>
+                        <div class="flex flex-col items-start justify-center">
+                            <div class="flex items-center gap-1 text-brand-500 text-[10px]">
+                                <i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i
+                                    class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i
+                                    class="ph-fill ph-star"></i>
+                            </div>
+                            <span class="text-[11px] font-bold text-gray-800 leading-tight">1.200+ Petugas Satgas
+                                Aktif</span>
+                        </div>
+                    </div>
+
+                    <!-- Main Headline -->
+                    <h1
+                        class="text-4xl md:text-6xl lg:text-[4.5rem] font-extrabold text-brand-950 leading-[1.1] mb-6 tracking-tight animate-fade-in delay-100">
+                        Pantau Gizi Anak <br class="hidden md:block">
+                        Kab. Bandung <span class="text-brand-600 relative inline-block">Real-time
+                            <svg class="absolute w-full h-3 -bottom-1.5 left-0 text-white opacity-80"
+                                viewBox="0 0 100 10" preserveAspectRatio="none">
+                                <path d="M0 5 Q 50 10 100 5" stroke="currentColor" stroke-width="4"
+                                    stroke-linecap="round" fill="transparent" />
+                            </svg>
+                        </span>
+                    </h1>
+
+                    <!-- Subtitle -->
+                    <p
+                        class="text-lg md:text-xl text-gray-800/80 max-w-2xl mx-auto mb-10 font-medium animate-fade-in delay-200">
+                        Platform terpadu untuk mendata, memantau distribusi, dan memastikan kualitas program Makan
+                        Bergizi Gratis di seluruh wilayah secara transparan.
+                    </p>
+
+                    <!-- CTAs -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in delay-300">
+                        <a href="#dashboard"
+                            class="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white px-8 py-4 rounded-full font-bold text-base transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 flex items-center justify-center gap-2 group">
+                            Lihat Data Publik <i
+                                class="ph-bold ph-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                        </a>
+                        <a href="#demo"
+                            class="w-full sm:w-auto bg-white hover:bg-gray-50 text-gray-900 px-8 py-4 rounded-full font-bold text-base transition-all shadow-card hover:shadow-card-hover flex items-center justify-center gap-2 border border-white">
+                            <i class="ph-duotone ph-play-circle text-2xl text-brand-500"></i> Cara Kerja Sistem
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overlapping Dashboard Mockup -->
+            <div class="relative z-20 max-w-6xl mx-auto -mt-56 lg:-mt-64 px-2 sm:px-6 animate-fade-in delay-400">
+                <div
+                    class="bg-white rounded-[2rem] shadow-mockup border border-gray-100/50 p-2 sm:p-4 overflow-hidden flex flex-col md:flex-row h-auto md:h-[580px] backdrop-blur-xl">
+
+                    <!-- Sidebar Mockup -->
+                    <div class="hidden md:flex w-64 flex-col pr-4 border-r border-gray-100 py-4 pl-2 flex-shrink-0">
+                        <div class="flex items-center gap-3 mb-10 px-3">
+                            <div
+                                class="w-8 h-8 bg-brand-500 rounded-lg flex items-center justify-center text-white shadow-sm flex-shrink-0">
+                                <i class="ph-bold ph-chart-pie-slice"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-gray-900">Satgas MBG</div>
+                                <div class="text-[10px] text-gray-500 font-medium">Kab. Bandung</div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="text-[10px] font-bold text-gray-400 mb-3 px-3 uppercase tracking-wider">Menu
+                                Utama</div>
+                            <div
+                                class="flex items-center gap-3 px-3 py-2.5 bg-brand-50 text-brand-700 rounded-xl font-bold text-sm border border-brand-100/50">
+                                <i class="ph-duotone ph-squares-four text-lg"></i> Overview
+                            </div>
+                            <div
+                                class="flex items-center justify-between px-3 py-2.5 text-gray-500 hover:bg-gray-50 rounded-xl font-semibold text-sm transition-colors cursor-pointer">
+                                <div class="flex items-center gap-3"><i class="ph-duotone ph-truck text-lg"></i>
+                                    Distribusi</div>
+                                <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+                            </div>
+                            <div
+                                class="flex items-center gap-3 px-3 py-2.5 text-gray-500 hover:bg-gray-50 rounded-xl font-semibold text-sm transition-colors cursor-pointer">
+                                <i class="ph-duotone ph-storefront text-lg"></i> Data SPPG
+                            </div>
+                            <div
+                                class="flex items-center gap-3 px-3 py-2.5 text-gray-500 hover:bg-gray-50 rounded-xl font-semibold text-sm transition-colors cursor-pointer">
+                                <i class="ph-duotone ph-users-three text-lg"></i> Penerima Manfaat
+                            </div>
+                        </div>
+
+                        <div
+                            class="mt-auto p-4 bg-gradient-to-b from-brand-50 to-white border border-brand-100 rounded-2xl">
+                            <div class="flex items-center gap-2 mb-2">
+                                <div class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></div>
+                                <span class="text-xs font-bold text-gray-900">Sistem Online</span>
+                            </div>
+                            <p class="text-[10px] text-gray-500">Sinkronisasi terakhir: Baru saja.</p>
+                        </div>
+                    </div>
+
+                    <!-- Main Content Mockup -->
+                    <div class="flex-1 flex flex-col md:pl-6 py-2 bg-gray-50/30 rounded-r-2xl min-w-0">
+                        <div class="flex justify-between items-center mb-6 px-2">
+                            <div>
+                                <h2 class="text-2xl font-extrabold text-gray-900 tracking-tight">Dashboard Harian</h2>
+                                <p class="text-xs text-gray-500 font-medium mt-0.5">Pemantauan distribusi 31 Kecamatan,
+                                    Kab. Bandung.</p>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <div
+                                    class="hidden lg:flex items-center gap-2 bg-white border border-gray-200 rounded-full px-4 py-2 shadow-sm text-xs text-gray-400 w-64">
+                                    <i class="ph-bold ph-magnifying-glass"></i> Cari sekolah, dapur...
+                                </div>
+                                <div class="flex items-center gap-3 border-l border-gray-200 pl-4">
+                                    <div
+                                        class="w-9 h-9 rounded-full bg-brand-100 border-2 border-white shadow-sm flex items-center justify-center text-brand-600 font-bold text-sm">
+                                        AD
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dashboard Grid -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 flex-1 px-2 pb-2 min-h-0">
+
+                            <!-- Main Chart Card (Spans 2 cols) -->
+                            <div class="lg:col-span-2 flex flex-col gap-5 min-h-0">
+                                <!-- Top Stats Row -->
+                                <div class="grid grid-cols-2 gap-4 flex-shrink-0">
+                                    <div class="bg-white border border-gray-100 rounded-2xl p-4 shadow-card">
+                                        <div class="flex justify-between items-start mb-2">
+                                            <div class="text-xs font-bold text-gray-500 uppercase tracking-wide">Porsi
+                                                Tersalurkan</div>
+                                            <div class="p-1.5 bg-brand-50 rounded-lg text-brand-600"><i
+                                                    class="ph-duotone ph-bowl-food text-lg"></i></div>
+                                        </div>
+                                        <div class="text-3xl font-extrabold text-gray-900 mb-1">124,530</div>
+                                        <div class="flex items-center gap-1 text-[11px] font-semibold text-brand-600">
+                                            <i class="ph-bold ph-trend-up"></i> +4.2% dibanding kemarin
+                                        </div>
+                                    </div>
+                                    <div class="bg-white border border-gray-100 rounded-2xl p-4 shadow-card">
+                                        <div class="flex justify-between items-start mb-2">
+                                            <div class="text-xs font-bold text-gray-500 uppercase tracking-wide">Target
+                                                Sasaran</div>
+                                            <div class="p-1.5 bg-blue-50 rounded-lg text-blue-600"><i
+                                                    class="ph-duotone ph-users text-lg"></i></div>
+                                        </div>
+                                        <div class="text-3xl font-extrabold text-gray-900 mb-1">98.5%</div>
+                                        <div class="w-full bg-gray-100 rounded-full h-1.5 mt-2">
+                                            <div class="bg-blue-500 h-1.5 rounded-full" style="width: 98.5%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Custom Chart based on reference image_ea6b84 -->
+                                <div
+                                    class="bg-white border border-gray-100 rounded-2xl p-5 shadow-card flex-1 flex flex-col min-h-0 relative">
+                                    <div class="flex justify-between items-center mb-4 flex-shrink-0">
+                                        <h3 class="font-bold text-gray-900 text-lg">Grafik Distribusi Mingguan</h3>
+                                        <div
+                                            class="px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-600 flex items-center gap-2 cursor-pointer shadow-sm hover:bg-gray-50 transition-colors">
+                                            Minggu Ini <i class="ph-bold ph-caret-down"></i>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex-1 relative w-full flex items-end pb-6 mt-4">
+                                        <!-- Y Axis Labels -->
+                                        <div
+                                            class="absolute left-0 top-1 bottom-6 flex flex-col justify-between text-[11px] text-gray-400 font-medium">
+                                            <span>30k</span><span>20k</span><span>10k</span><span>0</span>
+                                        </div>
+
+                                        <!-- Chart Area -->
+                                        <div class="absolute left-10 right-0 top-1 bottom-6">
+                                            <!-- Grid lines (HTML based for perfection) -->
+                                            <div class="absolute inset-0 flex flex-col justify-between z-0">
+                                                <div class="w-full h-[1px] border-t border-dashed border-gray-200">
+                                                </div>
+                                                <div class="w-full h-[1px] border-t border-dashed border-gray-200">
+                                                </div>
+                                                <div class="w-full h-[1px] border-t border-dashed border-gray-200">
+                                                </div>
+                                                <div class="w-full h-[1px] border-t border-dashed border-gray-200">
+                                                </div>
+                                            </div>
+
+                                            <!-- Fluid SVG Path for Chart Lines -->
+                                            <svg class="absolute inset-0 w-full h-full z-0" preserveAspectRatio="none"
+                                                viewBox="0 0 100 100">
+                                                <defs>
+                                                    <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="0%" stop-color="#f4fbf0" stop-opacity="1" />
+                                                        <stop offset="100%" stop-color="#f4fbf0" stop-opacity="0.1" />
+                                                    </linearGradient>
+                                                </defs>
+
+                                                <!-- Filled Area -->
+                                                <path class="animate-line"
+                                                    d="M0,75 L15,50 L35,65 L55,40 L75,50 L88,25 L100,30 L100,100 L0,100 Z"
+                                                    fill="url(#chartFill)" />
+
+                                                <!-- Thick Green Line (Non-scaling stroke keeps thickness perfectly uniform) -->
+                                                <path class="animate-line" vector-effect="non-scaling-stroke"
+                                                    d="M0,75 L15,50 L35,65 L55,40 L75,50 L88,25 L100,30" fill="none"
+                                                    stroke="#5ab03c" stroke-width="4" stroke-linecap="round"
+                                                    stroke-linejoin="round" />
+                                            </svg>
+
+                                            <!-- Perfect HTML Overlays for Nodes and Tooltip (Prevents Squishing) -->
+                                            <!-- Node 1 -->
+                                            <div class="absolute w-3.5 h-3.5 bg-white border-[3.5px] border-brand-500 rounded-full shadow-sm z-10 hover:scale-125 transition-transform cursor-pointer"
+                                                style="left: 55%; top: 40%; transform: translate(-50%, -50%);"></div>
+
+                                            <!-- Node 2 (Active) -->
+                                            <div class="absolute w-4 h-4 bg-white border-[4px] border-brand-500 rounded-full shadow-sm z-10 hover:scale-125 transition-transform cursor-pointer"
+                                                style="left: 88%; top: 25%; transform: translate(-50%, -50%);"></div>
+
+                                            <!-- Tooltip Matching Reference -->
+                                            <div class="absolute bg-dark-900 text-white text-xs font-black px-4 py-2 rounded-xl shadow-lg tracking-widest z-20 pointer-events-none"
+                                                style="left: 88%; top: 25%; transform: translate(-50%, -160%);">
+                                                24,500
+                                                <!-- Tooltip Arrow -->
+                                                <div
+                                                    class="absolute w-3 h-3 bg-dark-900 rotate-45 -bottom-1 left-1/2 -translate-x-1/2 rounded-[2px]">
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- X Axis labels -->
+                                        <div
+                                            class="absolute bottom-0 left-10 right-0 flex justify-between text-[11px] text-gray-400 font-medium">
+                                            <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Column: Status & Live Feed -->
+                            <div class="flex flex-col gap-4 min-h-0">
+                                <!-- Quality Card -->
+                                <div
+                                    class="bg-dark-900 rounded-2xl p-5 shadow-card text-white relative overflow-hidden flex-shrink-0">
+                                    <div
+                                        class="absolute top-0 right-0 w-32 h-32 bg-brand-500 rounded-full blur-[40px] opacity-20 -mr-10 -mt-10">
+                                    </div>
+                                    <div class="flex justify-between items-start mb-4 relative z-10">
+                                        <div class="text-xs font-bold text-gray-300 uppercase tracking-wide">Indeks
+                                            Kebersihan</div>
+                                        <i class="ph-duotone ph-shield-check text-brand-400 text-xl"></i>
+                                    </div>
+                                    <div class="relative z-10">
+                                        <div class="flex items-end gap-2 mb-1">
+                                            <div class="text-4xl font-extrabold text-white leading-none">99<span
+                                                    class="text-lg text-gray-400 font-normal">.2%</span></div>
+                                        </div>
+                                        <p class="text-[11px] text-gray-400">Rata-rata audit SPPG minggu ini.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Live Activity Feed -->
+                                <div
+                                    class="bg-white border border-gray-100 rounded-2xl p-4 shadow-card flex-1 flex flex-col min-h-0">
+                                    <div class="flex justify-between items-center mb-4 flex-shrink-0">
+                                        <h3 class="font-bold text-gray-900 text-sm">Laporan Masuk</h3>
+                                        <span class="flex h-2 w-2 relative">
+                                            <span
+                                                class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
+                                            <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-500"></span>
+                                        </span>
+                                    </div>
+                                    <div class="space-y-4 overflow-y-auto hide-scrollbar pr-1">
+                                        <div class="flex gap-3 items-start">
+                                            <div
+                                                class="w-8 h-8 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                                <i class="ph-bold ph-check"></i>
+                                            </div>
+                                            <div>
+                                                <div class="text-xs font-bold text-gray-900">SDN 1 Soreang</div>
+                                                <div class="text-[10px] text-gray-500">Menerima 450 porsi lengkap.</div>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-3 items-start">
+                                            <div
+                                                class="w-8 h-8 rounded-full bg-green-50 text-green-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                                <i class="ph-bold ph-camera"></i>
+                                            </div>
+                                            <div>
+                                                <div class="text-xs font-bold text-gray-900">SPPG Banjaran</div>
+                                                <div class="text-[10px] text-gray-500">Upload foto kebersihan dapur.
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-3 items-start">
+                                            <div
+                                                class="w-8 h-8 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                                <i class="ph-bold ph-truck"></i>
+                                            </div>
+                                            <div>
+                                                <div class="text-xs font-bold text-gray-900">Kurir Tim Cileunyi</div>
+                                                <div class="text-[10px] text-gray-500">Sedang dalam perjalanan.</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <section class="py-16 md:py-20 bg-transparent relative" id="ringkasan">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <div
+                    class="inline-flex items-center gap-2 px-3 py-1.5 bg-brand-50 text-brand-700 text-xs font-bold rounded-full mb-6 tracking-wide uppercase border border-brand-100">
+                    <span class="w-2 h-2 rounded-full bg-brand-500"></span> Ringkasan Capaian
+                </div>
+                <h2 class="text-3xl md:text-5xl font-extrabold text-gray-900 leading-[1.15] mb-4 tracking-tight">
+                    Satu potret, seluruh capaian program.
+                </h2>
+                <p class="text-gray-600 text-base font-medium">
+                    Data agregat pelaksanaan MBG di Kabupaten Bandung, dihimpun dari laporan Satgas dan mitra SPPG
+                    setiap hari.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5" id="ringkasan-grid">
+                <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-card hover-lift">
+                    <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-cooking-pot text-lg"></i>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-extrabold text-gray-900 leading-none mb-1 skeleton"
+                        id="stat-sppg-beroperasi">158</div>
+                    <div class="text-xs font-bold text-gray-500 leading-snug">SPPG Beroperasi</div>
+                    <div class="text-[11px] text-gray-400 font-medium mt-1 skeleton" id="stat-sppg-beroperasi-sub">31
+                        kecamatan</div>
+                </div>
+                <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-card hover-lift">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-clipboard-text text-lg"></i>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-extrabold text-gray-900 leading-none mb-1 skeleton"
+                        id="stat-sppg-persiapan">12</div>
+                    <div class="text-xs font-bold text-gray-500 leading-snug">SPPG Persiapan</div>
+                    <div class="text-[11px] text-gray-400 font-medium mt-1">Pendataan kecamatan</div>
+                </div>
+                <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-card hover-lift">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-graduation-cap text-lg"></i>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-extrabold text-gray-900 leading-none mb-1 skeleton"
+                        id="stat-sekolah">612</div>
+                    <div class="text-xs font-bold text-gray-500 leading-snug">Sekolah/TPI Terdata</div>
+                    <div class="text-[11px] text-gray-400 font-medium mt-1 skeleton" id="stat-sekolah-sub">TK &ndash;
+                        SMA/SMK</div>
+                </div>
+                <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-card hover-lift">
+                    <div class="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-baby text-lg"></i>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-extrabold text-gray-900 leading-none mb-1 skeleton"
+                        id="stat-posyandu">245</div>
+                    <div class="text-xs font-bold text-gray-500 leading-snug">Posyandu Terdata</div>
+                    <div class="text-[11px] text-gray-400 font-medium mt-1">Ibu hamil &amp; balita</div>
+                </div>
+                <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-card hover-lift">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-chat-circle-text text-lg"></i>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-extrabold text-gray-900 leading-none mb-1 skeleton"
+                        id="stat-laporan-hari-ini">187</div>
+                    <div class="text-xs font-bold text-gray-500 leading-snug">Laporan Hari Ini</div>
+                    <div class="text-[11px] text-gray-400 font-medium mt-1">Terverifikasi lapangan</div>
+                </div>
+                <div class="bg-dark-900 rounded-2xl p-5 shadow-card hover-lift relative overflow-hidden">
+                    <div
+                        class="absolute top-0 right-0 w-20 h-20 bg-brand-500 rounded-full blur-[30px] opacity-30 -mr-6 -mt-6">
+                    </div>
+                    <div
+                        class="w-10 h-10 rounded-xl bg-brand-500/20 text-brand-400 flex items-center justify-center mb-4 relative z-10">
+                        <i class="ph-duotone ph-target text-lg"></i>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-extrabold text-white leading-none mb-1 relative z-10 skeleton"
+                        id="stat-capaian">94.6%</div>
+                    <div class="text-xs font-bold text-gray-300 leading-snug relative z-10">Capaian Target</div>
+                    <div class="text-[11px] text-gray-500 font-medium mt-1 relative z-10">Rata-rata Kab. Bandung</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-20 md:py-28 bg-transparent relative" id="fitur">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-16 gap-8">
+                <div class="max-w-2xl">
+                    <div
+                        class="inline-flex items-center gap-2 px-3 py-1.5 bg-brand-50 text-brand-700 text-xs font-bold rounded-full mb-6 tracking-wide uppercase border border-brand-100">
+                        <span class="w-2 h-2 rounded-full bg-brand-500"></span> Ekosistem Platform
+                    </div>
+                    <h2 class="text-3xl md:text-5xl font-extrabold text-gray-900 leading-[1.15] tracking-tight">
+                        Kendali penuh atas distribusi gizi dari hulu ke hilir.
+                    </h2>
+                </div>
+                <a href="#"
+                    class="inline-flex items-center gap-2 px-6 py-3 bg-white text-gray-900 rounded-full font-bold shadow-sm hover:shadow-md transition-all whitespace-nowrap border border-gray-200 group no-squish">
+                    Eksplorasi Fitur <i
+                        class="ph-bold ph-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div
+                    class="group p-8 rounded-[2rem] bg-white border border-gray-100 hover:border-brand-200 hover:shadow-card-hover transition-all duration-300 hover-lift">
+                    <div
+                        class="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-600 mb-6 shadow-sm group-hover:scale-110 transition-transform duration-300">
+                        <i class="ph-duotone ph-device-mobile-camera text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-gray-900 mb-3">Pelaporan Instan</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed font-medium">
+                        Petugas lapangan & sekolah melaporkan penerimaan dengan bukti foto geo-tagging secara real-time
+                        untuk mencegah manipulasi data.
+                    </p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div
+                    class="group p-8 rounded-[2rem] bg-white border border-gray-100 hover:border-brand-200 hover:shadow-card-hover transition-all duration-300 hover-lift">
+                    <div
+                        class="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-600 mb-6 shadow-sm group-hover:scale-110 transition-transform duration-300">
+                        <i class="ph-duotone ph-list-magnifying-glass text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-gray-900 mb-3">Audit Dapur (SPPG)</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed font-medium">
+                        Formulir digital terstandarisasi untuk pengecekan higienitas dapur, kualitas bahan baku, dan
+                        kepatuhan standar BGN setiap hari.
+                    </p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div
+                    class="group p-8 rounded-[2rem] bg-white border border-gray-100 hover:border-brand-200 hover:shadow-card-hover transition-all duration-300 hover-lift">
+                    <div
+                        class="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-600 mb-6 shadow-sm group-hover:scale-110 transition-transform duration-300">
+                        <i class="ph-duotone ph-warning-circle text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-gray-900 mb-3">Sistem Mitigasi Cepat</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed font-medium">
+                        Peringatan otomatis (Alert System) jika terjadi keterlambatan distribusi atau laporan makanan
+                        tidak sesuai standar gizi.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-20 md:py-28 bg-white border-y border-gray-200 relative overflow-hidden" id="data-sppg">
+        <div
+            class="absolute inset-0 bg-[radial-gradient(#cbeebd_1px,transparent_1px)] [background-size:20px_20px] opacity-20">
+        </div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-10 gap-6">
+                <div class="max-w-2xl">
+                    <div
+                        class="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-700 text-xs font-bold rounded-full mb-6 tracking-wide uppercase border border-blue-100">
+                        <i class="ph-fill ph-storefront"></i> Jaringan Dapur Umum
+                    </div>
+                    <h2 class="text-3xl md:text-5xl font-extrabold text-gray-900 leading-[1.15] mb-4 tracking-tight">
+                        Sebaran &amp; Daftar SPPG <br class="hidden md:block">Kabupaten Bandung.
+                    </h2>
+                    <p class="text-gray-600 text-base leading-relaxed font-medium">
+                        Satuan Pelayanan Penyelenggara Gizi (SPPG) tersebar di seluruh kecamatan. Jelajahi peta lokasi
+                        atau cari langsung berdasarkan nama dan kecamatan.
+                    </p>
+                </div>
+                <div class="inline-flex items-center bg-gray-100 rounded-full p-1 border border-gray-200 no-squish"
+                    id="sppg-tabs">
+                    <button type="button"
+                        class="sppg-tab-btn active px-5 py-2 rounded-full text-sm font-bold transition-all"
+                        data-sppg-tab="peta">
+                        <i class="ph-bold ph-map-trifold mr-1.5"></i>Peta
+                    </button>
+                    <button type="button"
+                        class="sppg-tab-btn px-5 py-2 rounded-full text-sm font-bold transition-all text-gray-600 hover:text-gray-900"
+                        data-sppg-tab="daftar">
+                        <i class="ph-bold ph-list-bullets mr-1.5"></i>Daftar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search & Filter Toolbar -->
+            <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                <div
+                    class="flex-1 flex items-center gap-2 bg-white border border-gray-200 rounded-full px-4 py-2.5 shadow-sm focus-within:border-brand-300 transition-colors">
+                    <i class="ph-bold ph-magnifying-glass text-gray-400"></i>
+                    <input type="text" id="sppg-search" placeholder="Cari nama SPPG atau desa..."
+                        class="flex-1 bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none">
+                </div>
+                <select id="sppg-filter-kecamatan"
+                    class="bg-white border border-gray-200 rounded-full px-4 py-2.5 shadow-sm text-sm font-semibold text-gray-700 focus:outline-none focus:border-brand-300 transition-colors">
+                    <option value="">Semua Kecamatan</option>
+                </select>
+            </div>
+
+            <!-- Peta View -->
+            <div id="sppg-view-peta">
+                <div class="relative bg-white rounded-[2rem] shadow-mockup border border-gray-100 p-4 md:p-6">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-4 px-1">
+                        <h3 class="font-extrabold text-gray-900 text-lg flex items-center gap-2"><i
+                                class="ph-duotone ph-map-pin text-brand-600"></i> Lokasi Unit SPPG</h3>
+                        <div class="flex items-center gap-3 text-[11px] font-bold text-gray-500 flex-wrap">
+                            <span class="flex items-center gap-1.5"><span
+                                    class="w-2 h-2 rounded-full bg-brand-500"></span>Beroperasi</span>
+                            <span class="flex items-center gap-1.5"><span
+                                    class="w-2 h-2 rounded-full bg-orange-400"></span>Berhenti Sementara</span>
+                            <span class="flex items-center gap-1.5"><span
+                                    class="w-2 h-2 rounded-full bg-violet-400"></span>Tahap Persiapan</span>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <div id="sppg-map"
+                            class="w-full h-[420px] rounded-2xl overflow-hidden border border-gray-100 bg-gray-50">
+                        </div>
+                        <div id="sppg-map-skeleton" class="absolute inset-0 rounded-2xl skeleton"></div>
+                        <div id="sppg-map-error"
+                            class="hidden absolute inset-0 rounded-2xl bg-surface-100 border border-gray-100 flex items-center justify-center">
+                            <div class="text-center px-4">
+                                <i class="ph-duotone ph-wifi-slash text-3xl text-gray-300 block mb-2"></i>
+                                <p class="text-sm text-gray-500 font-medium mb-4">Data peta SPPG tidak tersedia saat
+                                    ini.</p>
+                                <button type="button" onclick="retrySppg()"
+                                    class="px-5 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-full text-xs font-bold transition-all">Coba
+                                    Lagi</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-gray-400 font-medium mt-3 px-1 skeleton" id="sppg-map-note">Klik titik
+                        pada peta untuk melihat detail SPPG.</p>
+                </div>
+            </div>
+
+            <!-- Daftar View -->
+            <div id="sppg-view-daftar" class="hidden">
+                <div class="bg-white rounded-[2rem] shadow-mockup border border-gray-100 p-4 md:p-6">
+                    <div id="sppg-list"
+                        class="grid sm:grid-cols-2 gap-3 max-h-[460px] overflow-y-auto hide-scrollbar pr-1"></div>
+                    <div id="sppg-list-empty" class="hidden text-center py-12 text-sm text-gray-400 font-medium">
+                        <i class="ph-duotone ph-magnifying-glass-minus text-3xl block mb-2 text-gray-300"></i>
+                        Tidak ada SPPG yang cocok dengan pencarian.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rincian per Kecamatan -->
+            <div class="mt-10">
+                <h3 class="font-extrabold text-gray-900 text-lg mb-4 flex items-center gap-2 px-1">
+                    <i class="ph-duotone ph-map-pin-area text-brand-600"></i> Rincian per Kecamatan
+                </h3>
+                <div id="kecamatan-accordion" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-20 md:py-28 bg-white relative overflow-hidden" id="sppg-3t">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-10 gap-6">
+                <div class="max-w-2xl">
+                    <div
+                        class="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-50 text-orange-600 text-xs font-bold rounded-full mb-6 tracking-wide uppercase border border-orange-100">
+                        <i class="ph-fill ph-mountains"></i> Terdepan &middot; Terluar &middot; Tertinggal
+                    </div>
+                    <h2 class="text-3xl md:text-5xl font-extrabold text-gray-900 leading-[1.15] mb-4 tracking-tight">
+                        Sekolah di Kawasan <br class="hidden md:block">3T Kab. Bandung.
+                    </h2>
+                    <p class="text-gray-600 text-base leading-relaxed font-medium">
+                        Pendataan sekolah pada wilayah 3T yang membutuhkan perhatian khusus dalam penyaluran Makan
+                        Bergizi Gratis, lengkap dengan status keterjangkauan SPPG terdekat.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Stats row -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-card">
+                    <div class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-graduation-cap text-lg"></i>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-extrabold text-gray-900 leading-none mb-1 skeleton"
+                        id="stat-3t-sekolah">-</div>
+                    <div class="text-xs font-bold text-gray-500 leading-snug">Sekolah Terdata 3T</div>
+                </div>
+                <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-card">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-map-pin-area text-lg"></i>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-extrabold text-gray-900 leading-none mb-1 skeleton"
+                        id="stat-3t-kecamatan">-</div>
+                    <div class="text-xs font-bold text-gray-500 leading-snug">Kecamatan Terdampak</div>
+                </div>
+                <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-card">
+                    <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-4">
+                        <i class="ph-duotone ph-users-three text-lg"></i>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-extrabold text-gray-900 leading-none mb-1 skeleton"
+                        id="stat-3t-siswa">-</div>
+                    <div class="text-xs font-bold text-gray-500 leading-snug">Siswa Terdampak</div>
+                </div>
+                <div class="bg-dark-900 rounded-2xl p-5 shadow-card relative overflow-hidden">
+                    <div
+                        class="absolute top-0 right-0 w-20 h-20 bg-orange-500 rounded-full blur-[30px] opacity-30 -mr-6 -mt-6">
+                    </div>
+                    <div
+                        class="w-10 h-10 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center mb-4 relative z-10">
+                        <i class="ph-duotone ph-warning-circle text-lg"></i>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-extrabold text-white leading-none mb-1 relative z-10 skeleton"
+                        id="stat-3t-belum-sppg">-</div>
+                    <div class="text-xs font-bold text-gray-300 leading-snug relative z-10">Belum Ada SPPG Terdekat
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search & Filter Toolbar -->
+            <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                <div
+                    class="flex-1 flex items-center gap-2 bg-white border border-gray-200 rounded-full px-4 py-2.5 shadow-sm focus-within:border-brand-300 transition-colors">
+                    <i class="ph-bold ph-magnifying-glass text-gray-400"></i>
+                    <input type="text" id="sppg3t-search" placeholder="Cari nama sekolah atau desa..." disabled
+                        class="flex-1 bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none">
+                </div>
+                <select id="sppg3t-filter-kecamatan" disabled
+                    class="bg-white border border-gray-200 rounded-full px-4 py-2.5 shadow-sm text-sm font-semibold text-gray-700 focus:outline-none focus:border-brand-300 transition-colors">
+                    <option value="">Semua Kecamatan</option>
+                </select>
+            </div>
+
+            <div class="bg-white rounded-[2rem] shadow-mockup border border-gray-100 p-4 md:p-6">
+                <div id="sppg3t-list" class="grid sm:grid-cols-2 gap-3 max-h-[460px] overflow-y-auto hide-scrollbar pr-1">
+                </div>
+                <div id="sppg3t-list-empty" class="hidden text-center py-12 text-sm text-gray-400 font-medium">
+                    <i class="ph-duotone ph-magnifying-glass-minus text-3xl block mb-2 text-gray-300"></i>
+                    Tidak ada sekolah 3T yang cocok dengan pencarian.
+                </div>
+            </div>
+            <p class="text-[11px] text-gray-400 font-medium mt-3 px-1">Sumber: data-sppg-3t, Diskominfo Kab. Bandung.
+                &middot; Badge merah menandakan sekolah yang belum memiliki SPPG terdekat.</p>
+        </div>
+    </section>
+
+    <section class="py-20 md:py-28 bg-[#f4fbf0] relative overflow-hidden" id="target-realisasi">
+        <div class="absolute inset-0"
+            style="background-image: radial-gradient(#d1e5ca 1.5px, transparent 1.5px); background-size: 24px 24px;">
+        </div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-10 gap-6">
+                <div class="max-w-2xl">
+                    <div
+                        class="inline-flex items-center gap-2 px-3 py-1.5 bg-sky-50 text-sky-700 text-xs font-bold rounded-full mb-6 tracking-wide uppercase border border-sky-100">
+                        <i class="ph-fill ph-target"></i> Transparansi Capaian
+                    </div>
+                    <h2 class="text-3xl md:text-5xl font-extrabold text-gray-900 leading-[1.15] mb-4 tracking-tight">
+                        Target vs Realisasi <br class="hidden md:block">Penerima Manfaat.
+                    </h2>
+                    <p class="text-gray-600 text-base leading-relaxed font-medium">
+                        Perbandingan jumlah penerima manfaat yang sudah terlayani terhadap target sasaran, per jenis
+                        kelompok maupun per kecamatan.
+                    </p>
+                </div>
+                <div class="inline-flex items-center bg-white rounded-full p-1 border border-gray-200 shadow-sm no-squish"
+                    id="tr-tabs">
+                    <button type="button"
+                        class="tr-tab-btn active px-5 py-2 rounded-full text-sm font-bold transition-all"
+                        data-tr-tab="jenis">Per Jenis Kelompok</button>
+                    <button type="button"
+                        class="tr-tab-btn px-5 py-2 rounded-full text-sm font-bold transition-all text-gray-600 hover:text-gray-900"
+                        data-tr-tab="kecamatan">Per Kecamatan</button>
+                </div>
+            </div>
+
+            <div id="tr-view-jenis" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            <div id="tr-view-kecamatan"
+                class="hidden bg-white rounded-[2rem] border border-gray-100 shadow-card p-4 md:p-6 space-y-2.5"></div>
+
+            <p class="text-[11px] text-gray-400 font-medium mt-6 text-center" id="tr-note">Mode kecamatan diurutkan dari
+                capaian terendah, agar area yang butuh perhatian terlihat lebih dulu.</p>
+        </div>
+    </section>
+
+    <section class="hidden py-20 md:py-28 bg-surface-100" id="data-menu">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <div
+                    class="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-50 text-orange-600 text-xs font-bold rounded-full mb-6 tracking-wide uppercase border border-orange-100">
+                    <i class="ph-fill ph-apple-logo"></i> Transparansi Gizi
+                </div>
+                <h2 class="text-3xl md:text-5xl font-extrabold text-gray-900 leading-[1.15] mb-6 tracking-tight">
+                    Jadwal & Standar Komposisi Menu
+                </h2>
+                <p class="text-gray-600 text-base font-medium">
+                    Sistem memastikan setiap porsi yang disajikan kepada siswa telah di-review dan memenuhi standar
+                    Angka Kecukupan Gizi (AKG). Geser untuk melihat menu.
+                </p>
+            </div>
+
+            <!-- Auto-Slider Container for Menu -->
+            <div id="menu-slider"
+                class="flex overflow-x-auto snap-x snap-mandatory gap-6 hide-scrollbar pb-10 pt-4 px-4 -mx-4 scroll-smooth">
+
+                <!-- Menu Card 1 -->
+                <div
+                    class="snap-center no-squish w-[320px] md:w-[380px] bg-white rounded-[2rem] border border-gray-100 shadow-card hover:shadow-card-hover transition-all duration-300 overflow-hidden flex flex-col group relative">
+                    <div class="h-48 w-full relative overflow-hidden bg-gray-100">
+                        <img src="https://placehold.co/600x400/e5f6db/438a2a?text=Nasi+Ayam+Teriyaki" alt="Menu"
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                        <div
+                            class="absolute top-4 left-4 bg-white/95 backdrop-blur px-3 py-1.5 rounded-xl text-xs font-bold text-gray-900 shadow-sm border border-gray-200/50">
+                            Senin, 10 Nov
+                        </div>
+                    </div>
+                    <div class="p-6 flex flex-col flex-1">
+                        <div class="flex gap-2 mb-4">
+                            <span
+                                class="px-2.5 py-1 bg-orange-50 text-orange-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider">Ayam</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-gray-900 mb-2 leading-tight">Nasi Ayam Teriyaki & Tumis
+                            Buncis</h3>
+                        <p class="text-sm text-gray-500 mb-6 font-medium line-clamp-2">Lengkap dengan buah pisang
+                            Cavendish dan susu UHT 125ml.</p>
+                        <div class="bg-surface-100 rounded-xl p-4 border border-gray-100 mt-auto">
+                            <div
+                                class="flex items-center justify-between text-xs font-bold text-gray-500 uppercase mb-2">
+                                <span>Gizi Utama</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div>
+                                    <div class="text-[10px] text-gray-500">Kalori</div>
+                                    <div class="font-bold">450<span class="text-[9px]">kcal</span></div>
+                                </div>
+                                <div class="border-l border-r border-gray-200">
+                                    <div class="text-[10px] text-gray-500">Protein</div>
+                                    <div class="font-bold">22<span class="text-[9px]">g</span></div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-gray-500">Karbo</div>
+                                    <div class="font-bold">65<span class="text-[9px]">g</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Menu Card 2 (Highlight) -->
+                <div
+                    class="snap-center no-squish w-[320px] md:w-[380px] bg-white rounded-[2rem] border-2 border-brand-400 shadow-glow transition-all duration-300 overflow-hidden flex flex-col relative group">
+                    <div class="absolute top-0 right-0 w-24 h-24 overflow-hidden z-10">
+                        <div
+                            class="bg-brand-500 text-white text-[10px] font-extrabold uppercase tracking-widest text-center py-1.5 absolute top-5 -right-7 w-32 rotate-45 shadow-sm">
+                            Hari Ini</div>
+                    </div>
+                    <div class="h-48 w-full relative overflow-hidden bg-gray-100">
+                        <img src="https://placehold.co/600x400/fff3cd/b7791f?text=Ikan+Nila+Bakar" alt="Menu"
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                        <div
+                            class="absolute top-4 left-4 bg-brand-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm">
+                            Selasa, 11 Nov
+                        </div>
+                    </div>
+                    <div class="p-6 flex flex-col flex-1">
+                        <div class="flex gap-2 mb-4">
+                            <span
+                                class="px-2.5 py-1 bg-blue-50 text-blue-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider">Ikan</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-gray-900 mb-2 leading-tight">Nasi Ikan Nila Bakar & Sop
+                            Makaroni</h3>
+                        <p class="text-sm text-gray-500 mb-6 font-medium line-clamp-2">Disajikan dengan jeruk segar dan
+                            susu murni pasteurisasi.</p>
+                        <div class="bg-brand-50/50 rounded-xl p-4 border border-brand-100 mt-auto">
+                            <div
+                                class="flex items-center justify-between text-xs font-bold text-brand-700 uppercase mb-2">
+                                <span>Gizi Utama</span><i class="ph-fill ph-check-circle text-brand-500"></i>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div>
+                                    <div class="text-[10px] text-gray-500">Kalori</div>
+                                    <div class="font-bold text-gray-900">420<span class="text-[9px]">kcal</span></div>
+                                </div>
+                                <div class="border-l border-r border-brand-200">
+                                    <div class="text-[10px] text-gray-500">Protein</div>
+                                    <div class="font-bold text-gray-900">25<span class="text-[9px]">g</span></div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-gray-500">Karbo</div>
+                                    <div class="font-bold text-gray-900">58<span class="text-[9px]">g</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Menu Card 3 -->
+                <div
+                    class="snap-center no-squish w-[320px] md:w-[380px] bg-white rounded-[2rem] border border-gray-100 shadow-card hover:shadow-card-hover transition-all duration-300 overflow-hidden flex flex-col group relative">
+                    <div class="h-48 w-full relative overflow-hidden bg-gray-100">
+                        <img src="https://placehold.co/600x400/fce7f3/be185d?text=Semur+Daging" alt="Menu"
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                        <div
+                            class="absolute top-4 left-4 bg-white/95 backdrop-blur px-3 py-1.5 rounded-xl text-xs font-bold text-gray-900 shadow-sm border border-gray-200/50">
+                            Rabu, 12 Nov
+                        </div>
+                    </div>
+                    <div class="p-6 flex flex-col flex-1">
+                        <div class="flex gap-2 mb-4">
+                            <span
+                                class="px-2.5 py-1 bg-red-50 text-red-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider">Daging</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-gray-900 mb-2 leading-tight">Nasi Semur Daging & Orek
+                            Tempe</h3>
+                        <p class="text-sm text-gray-500 mb-6 font-medium line-clamp-2">Dipadukan dengan potongan
+                            semangka segar dan susu coklat.</p>
+                        <div class="bg-surface-100 rounded-xl p-4 border border-gray-100 mt-auto">
+                            <div
+                                class="flex items-center justify-between text-xs font-bold text-gray-500 uppercase mb-2">
+                                <span>Gizi Utama</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div>
+                                    <div class="text-[10px] text-gray-500">Kalori</div>
+                                    <div class="font-bold">480<span class="text-[9px]">kcal</span></div>
+                                </div>
+                                <div class="border-l border-r border-gray-200">
+                                    <div class="text-[10px] text-gray-500">Protein</div>
+                                    <div class="font-bold">28<span class="text-[9px]">g</span></div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-gray-500">Karbo</div>
+                                    <div class="font-bold">60<span class="text-[9px]">g</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Menu Card 4 (Dummy for scrolling) -->
+                <div
+                    class="snap-center no-squish w-[320px] md:w-[380px] bg-white rounded-[2rem] border border-gray-100 shadow-card hover:shadow-card-hover transition-all duration-300 overflow-hidden flex flex-col group relative">
+                    <div class="h-48 w-full relative overflow-hidden bg-gray-100">
+                        <img src="https://placehold.co/600x400/e0f2fe/0369a1?text=Ayam+Goreng" alt="Menu"
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                        <div
+                            class="absolute top-4 left-4 bg-white/95 backdrop-blur px-3 py-1.5 rounded-xl text-xs font-bold text-gray-900 shadow-sm border border-gray-200/50">
+                            Kamis, 13 Nov
+                        </div>
+                    </div>
+                    <div class="p-6 flex flex-col flex-1">
+                        <div class="flex gap-2 mb-4">
+                            <span
+                                class="px-2.5 py-1 bg-orange-50 text-orange-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider">Ayam</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-gray-900 mb-2 leading-tight">Nasi Ayam Goreng & Sayur
+                            Lodeh</h3>
+                        <p class="text-sm text-gray-500 mb-6 font-medium line-clamp-2">Dilengkapi melon segar dan susu
+                            vanila.</p>
+                        <div class="bg-surface-100 rounded-xl p-4 border border-gray-100 mt-auto">
+                            <div
+                                class="flex items-center justify-between text-xs font-bold text-gray-500 uppercase mb-2">
+                                <span>Gizi Utama</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div>
+                                    <div class="text-[10px] text-gray-500">Kalori</div>
+                                    <div class="font-bold">460<span class="text-[9px]">kcal</span></div>
+                                </div>
+                                <div class="border-l border-r border-gray-200">
+                                    <div class="text-[10px] text-gray-500">Protein</div>
+                                    <div class="font-bold">24<span class="text-[9px]">g</span></div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-gray-500">Karbo</div>
+                                    <div class="font-bold">62<span class="text-[9px]">g</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <section class="py-20 md:py-28 bg-[#f4fbf0] relative overflow-hidden" id="laporan-harian">
+        <!-- Dot Pattern Background -->
+        <div class="absolute inset-0"
+            style="background-image: radial-gradient(#d1e5ca 1.5px, transparent 1.5px); background-size: 24px 24px;">
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <div
+                    class="inline-flex items-center gap-2 px-3 py-1.5 bg-red-50 text-red-600 text-xs font-bold rounded-full mb-6 tracking-wide uppercase border border-red-100">
+                    <i class="ph-fill ph-camera"></i> Transparansi Lapangan
+                </div>
+                <h2 class="text-3xl md:text-5xl font-extrabold text-gray-900 leading-[1.15] mb-6 tracking-tight">
+                    Laporan Harian dari Sekolah &amp; SPPG
+                </h2>
+                <p class="text-gray-600 text-base font-medium">
+                    Setiap penerimaan diverifikasi langsung oleh guru, pelapor sekolah, atau petugas lapangan lengkap
+                    dengan foto dan penilaian kualitas.
+                </p>
+            </div>
+
+            <!-- Stat Strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+                <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-card text-center">
+                    <div class="text-2xl md:text-3xl font-extrabold text-brand-600 mb-1 skeleton" id="lap-stat-sesuai">
+                        96%</div>
+                    <div class="text-xs font-bold text-gray-500">Diterima Sesuai</div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-card text-center">
+                    <div class="text-2xl md:text-3xl font-extrabold text-orange-500 mb-1 skeleton" id="lap-stat-rasa">
+                        95%</div>
+                    <div class="text-xs font-bold text-gray-500">Cita Rasa Baik</div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-card text-center">
+                    <div class="text-2xl md:text-3xl font-extrabold text-blue-600 mb-1 skeleton" id="lap-stat-bersih">
+                        98%</div>
+                    <div class="text-xs font-bold text-gray-500">Kebersihan Baik</div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-card text-center">
+                    <div class="text-2xl md:text-3xl font-extrabold text-gray-900 mb-1 skeleton" id="lap-stat-total">
+                        4.821</div>
+                    <div class="text-xs font-bold text-gray-500">Total Laporan</div>
+                </div>
+            </div>
+
+            <!-- Feed Sorotan (auto-slider) -->
+            <div class="flex items-center justify-between mb-4 px-1">
+                <h3 class="font-extrabold text-gray-900 text-lg flex items-center gap-2"><i
+                        class="ph-duotone ph-lightning text-brand-600"></i> Laporan Terbaru</h3>
+                <span class="flex items-center gap-2 text-[11px] font-bold text-gray-500">
+                    <span class="flex h-2 w-2 relative">
+                        <span
+                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-500"></span>
+                    </span>
+                    Diperbarui berkala
+                </span>
+            </div>
+            <div class="overflow-hidden mb-14">
+                <div id="laporan-slider"
+                    class="flex overflow-x-auto snap-x snap-mandatory gap-5 hide-scrollbar py-2 scroll-smooth"></div>
+            </div>
+
+            <!-- Panel Eksplorasi Penuh -->
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-4 px-1">
+                    <h3 class="font-extrabold text-gray-900 text-lg flex items-center gap-2"><i
+                            class="ph-duotone ph-list-magnifying-glass text-brand-600"></i> Jelajahi Semua Laporan</h3>
+                    <button type="button" id="laporan-explore-toggle"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-gray-200 rounded-full text-sm font-bold text-gray-900 shadow-sm hover:shadow-md transition-all">
+                        Buka Panel Pencarian <i class="ph-bold ph-caret-down transition-transform"
+                            id="laporan-explore-caret"></i>
+                    </button>
+                </div>
+
+                <div id="laporan-explore-panel"
+                    class="hidden bg-white rounded-[2rem] border border-gray-100 shadow-card p-4 md:p-6">
+                    <div class="flex flex-col md:flex-row gap-3 mb-5">
+                        <div
+                            class="flex-1 flex items-center gap-2 bg-surface-100 border border-gray-200 rounded-full px-4 py-2.5 focus-within:border-brand-300 transition-colors">
+                            <i class="ph-bold ph-magnifying-glass text-gray-400"></i>
+                            <input type="text" id="laporan-search"
+                                placeholder="Cari nama sekolah, SPPG, atau pelapor..."
+                                class="flex-1 bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none">
+                        </div>
+                        <select id="laporan-filter-kecamatan"
+                            class="bg-surface-100 border border-gray-200 rounded-full px-4 py-2.5 text-sm font-semibold text-gray-700 focus:outline-none focus:border-brand-300 transition-colors">
+                            <option value="">Semua Kecamatan</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mb-6" id="laporan-filter-status">
+                        <button type="button"
+                            class="lap-status-chip active px-4 py-1.5 rounded-full text-xs font-bold border transition-all"
+                            data-status="">Semua Status</button>
+                        <button type="button"
+                            class="lap-status-chip px-4 py-1.5 rounded-full text-xs font-bold border transition-all"
+                            data-status="sesuai">Diterima Sesuai</button>
+                        <button type="button"
+                            class="lap-status-chip px-4 py-1.5 rounded-full text-xs font-bold border transition-all"
+                            data-status="sebagian">Diterima Sebagian</button>
+                        <button type="button"
+                            class="lap-status-chip px-4 py-1.5 rounded-full text-xs font-bold border transition-all"
+                            data-status="masalah">Ada Kendala</button>
+                    </div>
+
+                    <div id="laporan-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    <div id="laporan-grid-empty" class="hidden text-center py-12 text-sm text-gray-400 font-medium">
+                        <i class="ph-duotone ph-magnifying-glass-minus text-3xl block mb-2 text-gray-300"></i>
+                        Tidak ada laporan yang cocok dengan filter.
+                    </div>
+                    <div class="text-center mt-6" id="laporan-loadmore-wrap">
+                        <button type="button" id="laporan-loadmore"
+                            class="px-6 py-2.5 bg-gray-900 hover:bg-gray-800 text-white rounded-full text-sm font-bold transition-all shadow-sm">
+                            Muat Lebih Banyak
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-24 bg-white border-t border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row gap-12 items-center">
+
+                <!-- Dark Card Container EXACTLY matching image_ea687f -->
+                <div class="w-full lg:w-1/2 flex-shrink-0">
+                    <div
+                        class="bg-dark-900 rounded-[2.5rem] p-10 md:p-12 text-white relative shadow-2xl overflow-visible mx-auto max-w-lg">
+
+                        <div class="flex justify-between items-center mb-10 relative z-20">
+                            <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">Pantauan Hari
+                                Ini</span>
+                            <span
+                                class="bg-brand-500/20 text-brand-400 border border-brand-500/30 px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 shadow-inner">
+                                <span class="w-2 h-2 rounded-full bg-brand-400 animate-pulse"></span> Sistem Aktif
+                            </span>
+                        </div>
+
+                        <!-- Highly Professional Spline Graph -->
+                        <div class="h-44 w-full relative mb-12 flex items-end">
+
+                            <!-- SVG for the smooth bezier curve only -->
+                            <svg class="absolute inset-0 w-full h-full overflow-visible z-0" preserveAspectRatio="none"
+                                viewBox="0 0 100 100">
+                                <!-- Smooth Curve Line (Bezier) with non-scaling-stroke to prevent warp -->
+                                <path class="animate-line" vector-effect="non-scaling-stroke"
+                                    d="M -5 75 C 20 65, 30 25, 50 25 C 65 25, 70 75, 80 75 C 85 75, 87 25, 90 15 C 93 5, 98 15, 105 20"
+                                    fill="none" stroke="#7bc85f" stroke-width="4.5" stroke-linecap="round"
+                                    stroke-linejoin="round" />
+                            </svg>
+
+                            <!-- Perfect HTML Elements for Node and Dashed Line -->
+                            <!-- Vertical Dashed Line -->
+                            <div class="absolute border-l-[2.5px] border-dashed border-brand-500/80 z-0"
+                                style="left: 90%; top: 15%; bottom: 0;"></div>
+
+                            <!-- Hollow Node Ring -->
+                            <div class="absolute w-4 h-4 bg-dark-900 border-[3.5px] border-brand-400 rounded-full z-10"
+                                style="left: 90%; top: 15%; transform: translate(-50%, -50%);"></div>
+
+                            <!-- Large Highlight Tooltip exactly matching reference -->
+                            <div class="absolute bg-brand-400 text-dark-900 text-sm font-extrabold px-4 py-2 rounded-xl z-20 shadow-[0_10px_25px_-5px_rgba(123,200,95,0.4)]"
+                                style="left: 90%; top: 15%; transform: translate(-50%, -160%);">
+                                25k Porsi
+                                <!-- Tooltip Arrow -->
+                                <div
+                                    class="absolute w-3.5 h-3.5 bg-brand-400 rotate-45 -bottom-1.5 left-1/2 -translate-x-1/2 rounded-sm">
+                                </div>
+                            </div>
+
+                            <div
+                                class="absolute -bottom-8 w-full flex justify-between text-[11px] text-gray-500 font-medium">
+                                <span>06:00</span><span>08:00</span><span>10:00</span><span>12:00</span>
+                            </div>
+                        </div>
+
+                        <!-- Typography exact match -->
+                        <h3 class="text-[2rem] md:text-4xl font-bold mb-4 leading-tight tracking-tight relative z-20">
+                            Kawal setiap <span class="text-brand-400">porsi gizi.</span></h3>
+                    </div>
+                </div>
+
+                <!-- Right Side Content -->
+                <div class="w-full lg:w-1/2 lg:pl-8">
+                    <h3 class="text-3xl font-extrabold text-gray-900 mb-8 leading-tight tracking-tight">
+                        Platform transparan bagi seluruh pihak berkepentingan.
+                    </h3>
+
+                    <div class="space-y-8">
+                        <div class="flex gap-5">
+                            <div
+                                class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-card text-brand-600 flex-shrink-0 border border-gray-100">
+                                <i class="ph-duotone ph-buildings text-2xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-lg text-gray-900 mb-1.5">Akses Pihak Sekolah</h4>
+                                <p class="text-sm text-gray-600 font-medium leading-relaxed">Sistem verifikasi
+                                    penerimaan harian, pelaporan kualitas menu instan, dan penyesuaian absensi penerima
+                                    manfaat.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-5">
+                            <div
+                                class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-card text-brand-600 flex-shrink-0 border border-gray-100">
+                                <i class="ph-duotone ph-briefcase text-2xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-lg text-gray-900 mb-1.5">Dashboard Pemkab & Satgas</h4>
+                                <p class="text-sm text-gray-600 font-medium leading-relaxed">Pemantauan eksekutif untuk
+                                    mengawasi operasional SPPG, evaluasi serapan anggaran, dan pengukuran dampak
+                                    program.</p>
+                            </div>
+                        </div>
+                    </div>
+
+
+
+                    <div class="mt-10 pt-8 border-t border-gray-200">
+                        <div class="bg-brand-50 border border-brand-100 rounded-2xl p-5 flex items-start gap-4">
+                            <div
+                                class="w-10 h-10 bg-brand-500 rounded-full flex items-center justify-center text-white flex-shrink-0 shadow-sm mt-1">
+                                <i class="ph-bold ph-shield-check"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-extrabold text-gray-900 mb-1">Standarisasi Keamanan Nasional
+                                </div>
+                                <p class="text-xs text-gray-600 font-medium leading-relaxed">Infrastruktur data ini
+                                    dibangun mengikuti pedoman keamanan dan transparansi yang ditetapkan oleh Badan Gizi
+                                    Nasional (BGN).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-20 md:py-28 bg-[#f8fafc] border-t border-gray-200" id="profil-satgas">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <div
+                    class="inline-flex items-center gap-2 px-3 py-1.5 bg-brand-50 text-brand-700 text-xs font-bold rounded-full mb-6 tracking-wide uppercase border border-brand-100">
+                    <i class="ph-fill ph-users-three text-sm"></i> Profil Satgas
+                </div>
+                <h2 class="text-3xl md:text-5xl font-extrabold text-gray-900 leading-[1.15] mb-4 tracking-tight">
+                    Satuan Tugas Makan Bergizi Gratis
+                </h2>
+                <p class="text-xs text-gray-400 font-extrabold uppercase tracking-widest">Pemerintah Kabupaten Bandung</p>
+            </div>
+
+            <!-- Description (atas bawah, fit kesamping) -->
+            <div class="space-y-4 text-gray-600 text-sm md:text-base font-medium leading-relaxed mb-16 max-w-5xl mx-auto border-b border-gray-100 pb-8 text-center">
+                <p>
+                    Satuan Tugas Penyelenggaraan Program Makan Bergizi Gratis Kabupaten Bandung merupakan wadah koordinasi lintas perangkat daerah yang dibentuk oleh Pemerintah Kabupaten Bandung untuk mendukung penyelenggaraan Program Makan Bergizi Gratis sesuai kewenangan Pemerintah Daerah.
+                </p>
+                <p>
+                    Satgas dibentuk untuk meningkatkan efektivitas koordinasi, fasilitasi, sinkronisasi, pemantauan, percepatan, serta dukungan Pemerintah Daerah terhadap penyelenggaraan Program Makan Bergizi Gratis melalui sinergi antara Pemerintah Daerah, Badan Gizi Nasional, KPPG, SPPG, pemerintah kecamatan, pemerintah desa, dan pemangku kepentingan lainnya.
+                </p>
+            </div>
+
+            <!-- Visi, Misi, Tujuan & Sasaran Card Grid (3-Column layout for perfect uniform height and alignment) -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Visi & Misi Card -->
+                <div
+                    class="bg-white rounded-[2rem] p-8 md:p-10 border border-gray-100 shadow-card flex flex-col justify-between hover-lift">
+                    <div>
+                        <!-- Visi Section -->
+                        <div class="mb-8">
+                            <h3 class="text-2xl font-black text-gray-900 mb-4 flex items-center gap-3">
+                                <span
+                                    class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center"><i
+                                        class="ph-bold ph-compass text-xl"></i></span>
+                                Visi
+                            </h3>
+                            <p
+                                class="text-sm text-gray-700 font-bold leading-relaxed italic bg-brand-50/50 p-4 rounded-2xl border border-brand-100/50">
+                                "Terwujudnya koordinasi, sinergi, dan dukungan Pemerintah Daerah yang efektif,
+                                terintegrasi, dan berkelanjutan dalam mendukung keberhasilan penyelenggaraan Program
+                                Makan Bergizi Gratis di Kabupaten Bandung."
+                            </p>
+                        </div>
+
+                        <!-- Misi Section -->
+                        <div>
+                            <h3 class="text-2xl font-black text-gray-900 mb-6 flex items-center gap-3">
+                                <span
+                                    class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center"><i
+                                        class="ph-bold ph-rocket-launch text-xl"></i></span>
+                                Misi
+                            </h3>
+                            <ul class="space-y-4">
+                                <li class="flex gap-2.5 items-start">
+                                    <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">1.</span>
+                                    <p class="text-sm text-gray-600 font-semibold leading-relaxed">Mengoordinasikan dan
+                                        menyinergikan dukungan Pemerintah Daerah terhadap penyelenggaraan Program Makan
+                                        Bergizi Gratis.</p>
+                                </li>
+                                <li class="flex gap-2.5 items-start">
+                                    <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">2.</span>
+                                    <p class="text-sm text-gray-600 font-semibold leading-relaxed">Memfasilitasi
+                                        pemenuhan dukungan sarana, prasarana, perizinan, keamanan pangan, data, dan
+                                        kebutuhan pendukung lainnya sesuai kewenangan daerah.</p>
+                                </li>
+                                <li class="flex gap-2.5 items-start">
+                                    <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">3.</span>
+                                    <p class="text-sm text-gray-600 font-semibold leading-relaxed">Meningkatkan
+                                        kolaborasi antara perangkat daerah, Badan Gizi Nasional, KPPG, SPPG, pemerintah
+                                        kecamatan, pemerintah desa, dunia usaha, dan masyarakat.</p>
+                                </li>
+                                <li class="flex gap-2.5 items-start">
+                                    <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">4.</span>
+                                    <p class="text-sm text-gray-600 font-semibold leading-relaxed">Mewujudkan sistem
+                                        monitoring, evaluasi, dan pelaporan yang terpadu, akurat, dan akuntabel.</p>
+                                </li>
+                                <li class="flex gap-2.5 items-start">
+                                    <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">5.</span>
+                                    <p class="text-sm text-gray-600 font-semibold leading-relaxed">Mendorong penguatan
+                                        ekosistem pangan lokal dan partisipasi masyarakat untuk mendukung keberlanjutan
+                                        Program Makan Bergizi Gratis.</p>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tujuan Card -->
+                <div
+                    class="bg-white rounded-[2rem] p-8 md:p-10 border border-gray-100 shadow-card flex flex-col justify-between hover-lift">
+                    <div>
+                        <h3 class="text-2xl font-black text-gray-900 mb-6 flex items-center gap-3">
+                            <span
+                                class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center"><i
+                                    class="ph-bold ph-target text-xl"></i></span>
+                            Tujuan
+                        </h3>
+                        <ul class="space-y-4">
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">1.</span>
+                                <p class="text-sm text-gray-600 font-semibold leading-relaxed">Meningkatkan efektivitas
+                                    koordinasi lintas sektor dalam mendukung penyelenggaraan Program Makan Bergizi
+                                    Gratis.</p>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">2.</span>
+                                <p class="text-sm text-gray-600 font-semibold leading-relaxed">Mengoptimalkan
+                                    pelaksanaan dukungan Pemerintah Daerah sesuai kewenangan dan amanat Peraturan
+                                    Presiden Nomor 115 Tahun 2025.</p>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">3.</span>
+                                <p class="text-sm text-gray-600 font-semibold leading-relaxed">Mempercepat penyediaan
+                                    dukungan sarana, prasarana, utilitas, data, dan pelayanan pendukung bagi SPPG.</p>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">4.</span>
+                                <p class="text-sm text-gray-600 font-semibold leading-relaxed">Menguatkan sistem
+                                    monitoring, evaluasi, dan pelaporan pelaksanaan dukungan Pemerintah Daerah.</p>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">5.</span>
+                                <p class="text-sm text-gray-600 font-semibold leading-relaxed">Mendukung terwujudnya
+                                    penyelenggaraan Program Makan Bergizi Gratis yang efektif, aman, berkualitas, dan
+                                    berkelanjutan di Kabupaten Bandung.</p>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Sasaran Card -->
+                <div
+                    class="bg-white rounded-[2rem] p-8 md:p-10 border border-gray-100 shadow-card flex flex-col justify-between hover-lift">
+                    <div>
+                        <h3 class="text-2xl font-black text-gray-900 mb-6 flex items-center gap-3">
+                            <span
+                                class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center"><i
+                                    class="ph-bold ph-bullseye text-xl"></i></span>
+                            Sasaran
+                        </h3>
+                        <p class="text-xs text-gray-400 font-extrabold uppercase tracking-widest mb-4">Sasaran Satgas
+                            meliputi:</p>
+                        <ul class="space-y-3.5">
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">1.</span>
+                                <span class="text-sm text-gray-600 font-semibold leading-relaxed">Perangkat Daerah Kabupaten Bandung.</span>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">2.</span>
+                                <span class="text-sm text-gray-600 font-semibold leading-relaxed">Kantor Pelayanan Pemenuhan Gizi (KPPG).</span>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">3.</span>
+                                <span class="text-sm text-gray-600 font-semibold leading-relaxed">Satuan Pelayanan Pemenuhan Gizi (SPPG).</span>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">4.</span>
+                                <span class="text-sm text-gray-600 font-semibold leading-relaxed">Pemerintah Kecamatan dan Pemerintah Desa.</span>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">5.</span>
+                                <span class="text-sm text-gray-600 font-semibold leading-relaxed">Satuan pendidikan dan fasilitas pelayanan kesehatan.</span>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">6.</span>
+                                <span class="text-sm text-gray-600 font-semibold leading-relaxed">Pelaku usaha, UMKM, koperasi, petani, peternak, nelayan, dan mitra penyedia pangan.</span>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">7.</span>
+                                <span class="text-sm text-gray-600 font-semibold leading-relaxed">Sistem data, monitoring, evaluasi, dan pelaporan Program MBG.</span>
+                            </li>
+                            <li class="flex gap-2.5 items-start">
+                                <span class="text-sm font-extrabold text-brand-600 shrink-0 mt-0.5">8.</span>
+                                <span class="text-sm text-gray-600 font-semibold leading-relaxed">Dukungan Pemerintah Daerah terhadap 18 bentuk dukungan sebagaimana diamanatkan Peraturan Presiden Nomor 115 Tahun 2025.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-surface-100 border-t border-gray-200 py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 mb-12">
+                <!-- Column 1: Logo & Description -->
+                <div class="md:col-span-5 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <img src="https://mbg.bandungkab.go.id/assets/image/mbg.png" alt="Logo Satgas MBG"
+                            class="w-10 h-10 rounded-xl object-cover flex-shrink-0 shadow-sm">
+                        <div>
+                            <span class="font-extrabold text-gray-900 text-lg leading-tight block">Satgas MBG</span>
+                            <span
+                                class="text-xs font-bold text-gray-500 block uppercase tracking-wider mt-0.5">Kabupaten
+                                Bandung</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 font-medium leading-relaxed max-w-sm">
+                        Platform data terpadu Satuan Tugas Penyelenggaraan Program Makan Bergizi Gratis Kabupaten
+                        Bandung untuk transparansi dan koordinasi lintas sektor.
+                    </p>
+                </div>
+
+                <!-- Column 2: Quick Links -->
+                <div class="md:col-span-3">
+                    <h4 class="text-xs font-extrabold text-gray-900 uppercase tracking-widest mb-4">Navigasi</h4>
+                    <div class="flex flex-col gap-2.5 text-sm font-semibold text-gray-500">
+                        <a href="#beranda" class="hover:text-brand-600 transition-colors">Beranda</a>
+                        <a href="#fitur" class="hover:text-brand-600 transition-colors">Tentang Program</a>
+                        <a href="#data-sppg" class="hover:text-brand-600 transition-colors">Panduan Satgas</a>
+                    </div>
+                </div>
+
+                <!-- Column 3: Kontak Satgas -->
+                <div class="md:col-span-4" id="kontak-satgas">
+                    <h4 class="text-xs font-extrabold text-gray-900 uppercase tracking-widest mb-4">Kontak Satgas</h4>
+                    <div class="text-xs text-gray-500 space-y-3 font-semibold leading-relaxed">
+                        <div>
+                            <p class="text-gray-800 font-extrabold">Sekretariat Satuan Tugas</p>
+                            <p>Kompleks Perkantoran Pemerintah Kabupaten Bandung</p>
+                            <p>Jl. Raya Soreang Km. 17, Soreang 40911</p>
+                            <p>Kabupaten Bandung, Provinsi Jawa Barat</p>
+                        </div>
+                        <div class="pt-2 border-t border-gray-200">
+                            <p class="text-gray-800 font-extrabold flex items-center gap-1.5"><i
+                                    class="ph-bold ph-phone"></i> Telepon</p>
+                            <p class="text-gray-600">(022) 5891191 / 5891192 / 5891143 / 5891144</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                class="border-t border-gray-200 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-medium text-gray-400">
+                <p>&copy; 2026 Pemerintah Kabupaten Bandung. All rights reserved.</p>
+                <div class="flex gap-4">
+                    <a href="#" class="hover:text-gray-900 transition-colors">Kebijakan Privasi</a>
+                    <a href="#" class="hover:text-gray-900 transition-colors">Syarat Ketentuan</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Detail SPPG Overlay -->
+    <div class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm z-[100] hidden items-stretch md:items-center justify-center p-0 md:p-6"
+        id="sppg-detail-overlay">
+        <div class="bg-white w-full max-w-3xl h-full md:h-auto md:max-h-[90vh] md:rounded-[2rem] overflow-y-auto hide-scrollbar shadow-2xl relative flex flex-col"
+            id="sppg-detail-panel">
+            <div
+                class="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-gray-100 px-6 md:px-8 py-5 flex items-start justify-between gap-4 flex-shrink-0">
+                <div class="min-w-0">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2"
+                        id="sppg-detail-badge">-</span>
+                    <h3 class="text-xl md:text-2xl font-extrabold text-gray-900 leading-tight" id="sppg-detail-title">-
+                    </h3>
+                    <p class="text-sm text-gray-500 font-semibold mt-0.5" id="sppg-detail-sub">-</p>
+                </div>
+                <button type="button" id="sppg-detail-close" aria-label="Tutup"
+                    class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition-colors flex-shrink-0">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <div class="p-6 md:p-8">
+                <div class="grid sm:grid-cols-3 gap-4 mb-6">
+                    <div class="flex gap-3">
+                        <div
+                            class="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0">
+                            <i class="ph-fill ph-map-pin"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Alamat</div>
+                            <div class="text-sm font-semibold text-gray-800" id="sppg-detail-alamat">-</div>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <div
+                            class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                            <i class="ph-fill ph-users-three"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Mitra / Yayasan
+                            </div>
+                            <div class="text-sm font-semibold text-gray-800" id="sppg-detail-mitra">-</div>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <div
+                            class="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center flex-shrink-0">
+                            <i class="ph-fill ph-cooking-pot"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Kapasitas Produksi
+                            </div>
+                            <div class="text-sm font-semibold text-gray-800" id="sppg-detail-kapasitas">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <div class="bg-surface-100 rounded-2xl p-4 text-center border border-gray-100">
+                        <div class="text-xl font-extrabold text-gray-900" id="sppg-detail-rasa">-</div>
+                        <div class="text-[11px] font-bold text-gray-500 mt-0.5">Cita Rasa Baik/Cukup</div>
+                    </div>
+                    <div class="bg-surface-100 rounded-2xl p-4 text-center border border-gray-100">
+                        <div class="text-xl font-extrabold text-gray-900" id="sppg-detail-bersih">-</div>
+                        <div class="text-[11px] font-bold text-gray-500 mt-0.5">Kebersihan Baik</div>
+                    </div>
+                </div>
+
+                <a href="#" target="_blank" rel="noopener" id="sppg-detail-maplink"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-white rounded-full text-sm font-bold transition-all mb-8 w-full sm:w-auto justify-center">
+                    <i class="ph-bold ph-map-trifold"></i> Buka di Google Maps
+                </a>
+
+                <!-- Penerima Manfaat: titled card + vertical row list, ala mbg.sumedangkab.go.id -->
+                <div class="rounded-2xl border border-gray-100 overflow-hidden mb-6">
+                    <div
+                        class="flex items-center justify-between border-b border-gray-100 bg-surface-100 px-4 py-3 sm:px-5">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span
+                                class="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-700 flex-shrink-0"><i
+                                    class="ph-fill ph-users-three text-sm"></i></span>
+                            <p class="text-sm font-extrabold text-gray-900 truncate">Penerima Manfaat Terdata</p>
+                        </div>
+                        <p class="text-[11px] font-bold text-gray-400 flex-shrink-0" id="sppg-detail-penerima-total">-
+                        </p>
+                    </div>
+                    <div class="p-4 sm:p-5">
+                        <div class="space-y-2.5 max-h-96 overflow-y-auto hide-scrollbar pr-1"
+                            id="sppg-detail-penerima-list"></div>
+                    </div>
+                </div>
+
+                <!-- Laporan Terbaru -->
+                <div class="rounded-2xl border border-gray-100 overflow-hidden">
+                    <div
+                        class="flex items-center justify-between border-b border-gray-100 bg-surface-100 px-4 py-3 sm:px-5">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span
+                                class="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 text-red-600 flex-shrink-0"><i
+                                    class="ph-fill ph-camera text-sm"></i></span>
+                            <p class="text-sm font-extrabold text-gray-900 truncate" id="sppg-detail-feed-title">Laporan
+                                Terbaru dari SPPG Ini</p>
+                        </div>
+                    </div>
+                    <div class="p-4 sm:p-5">
+                        <div class="space-y-3" id="sppg-detail-feed"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Laporan Photo Lightbox -->
+    <div class="fixed inset-0 bg-gray-900/70 backdrop-blur-sm z-[110] hidden items-center justify-center p-4"
+        id="laporan-lightbox">
+        <div
+            class="bg-white rounded-[2rem] max-w-lg w-full overflow-hidden relative shadow-2xl max-h-[90vh] flex flex-col">
+            <button type="button" id="laporan-lightbox-close" aria-label="Tutup"
+                class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center text-gray-700 shadow-sm transition-colors z-10">
+                <i class="ph-bold ph-x"></i>
+            </button>
+            <div class="h-56 sm:h-64 bg-gray-100 flex-shrink-0 overflow-hidden">
+                <img id="laporan-lightbox-img" src="" alt="Dokumentasi laporan" class="w-full h-full object-cover">
+            </div>
+            <div class="p-6 overflow-y-auto hide-scrollbar">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-3"
+                    id="laporan-lightbox-badge">-</span>
+                <h4 class="text-lg font-extrabold text-gray-900 leading-tight mb-1" id="laporan-lightbox-title">-</h4>
+                <p class="text-xs text-gray-500 font-semibold mb-5" id="laporan-lightbox-sub">-</p>
+                <div class="grid grid-cols-2 gap-3 mb-5" id="laporan-lightbox-chips"></div>
+                <div class="bg-surface-100 rounded-xl p-4 border border-gray-100">
+                    <div class="text-[11px] font-bold text-gray-400 uppercase tracking-wide mb-1">Kendala / Usulan</div>
+                    <p class="text-sm text-gray-700 font-medium" id="laporan-lightbox-kendala">-</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS for Auto-Swiping Sliders -->
+    <script>
+        function setupAutoSlider(sliderId, speed = 0.5) {
+            const slider = document.getElementById(sliderId);
+            if (!slider) return;
+
+            let isDown = false;
+            let startX;
+            let scrollLeft;
+            let isHovered = false;
+            let scrollInterval;
+
+            // Auto scroll logic
+            function startScroll() {
+                scrollInterval = setInterval(() => {
+                    if (!isHovered && !isDown) {
+                        slider.scrollLeft += speed;
+
+                        // Reset if reached end to loop smoothly (or bounce back)
+                        // Adding a tiny buffer (2px) to ensure it triggers
+                        if (slider.scrollLeft >= (slider.scrollWidth - slider.clientWidth - 2)) {
+                            slider.scrollLeft = 0; // jump back to start
+                        }
+                    }
+                }, 20); // 50fps for smooth motion
+            }
+
+            function stopScroll() {
+                clearInterval(scrollInterval);
+            }
+
+            startScroll();
+
+            // Pause on hover
+            slider.addEventListener('mouseenter', () => isHovered = true);
+            slider.addEventListener('mouseleave', () => {
+                isHovered = false;
+                isDown = false;
+            });
+
+            // Manual Drag functionality
+            slider.addEventListener('mousedown', (e) => {
+                isDown = true;
+                slider.classList.remove('scroll-smooth'); // Disable smooth snap while dragging
+                startX = e.pageX - slider.offsetLeft;
+                scrollLeft = slider.scrollLeft;
+            });
+            slider.addEventListener('mouseup', () => {
+                isDown = false;
+                slider.classList.add('scroll-smooth');
+            });
+            slider.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - slider.offsetLeft;
+                const walk = (x - startX) * 2; // Scroll speed multiplier
+                slider.scrollLeft = scrollLeft - walk;
+            });
+
+            // Touch functionality (mobile) - pause auto-scroll during touch
+            slider.addEventListener('touchstart', () => {
+                isDown = true;
+            });
+            slider.addEventListener('touchend', () => {
+                isDown = false;
+            });
+        }
+
+        // Initialize when DOM is fully loaded
+        window.addEventListener('DOMContentLoaded', () => {
+            setupAutoSlider('menu-slider', 1);
+            initSppgSection();
+            initSppg3tSection();
+            initTargetRealisasiSection();
+            initLaporanSection();
+            setupAutoSlider('laporan-slider', 0.6);
+            loadLiveData();
+        });
+    </script>
+
+    <script>
+        // ============================================================
+        // LIVE DATA STATE
+        // No placeholder/dummy data is ever rendered. Every section starts empty and
+        // shows a skeleton shimmer (see .skeleton in <style>) until its real dataset
+        // resolves; a section whose fetch fails shows an inline error + retry instead.
+        // ============================================================
+        let SPPG_DATA = [];
+        let LAPORAN_DATA = [];
+        let TARGET_JENIS = [];
+        let TARGET_KECAMATAN = [];
+        let SEKOLAH_DATA = [];
+        let POSYANDU_DATA = [];
+        let SPPG3T_DATA = [];
+
+        // Per-resource load state: 'loading' | 'done' | 'error'
+        const loadState = {
+            korwil: 'loading', persiapan: 'loading', profilKecamatan: 'loading',
+            sekolah: 'loading', posyandu: 'loading', sppgSurvey: 'loading',
+            target: 'loading', pelaporan: 'loading', sppg3t: 'loading',
+        };
+
+        // ============================================================
+        // SHARED HELPERS
+        // ============================================================
+        function fmtN(n) { return Math.round(n).toLocaleString('id-ID'); }
+        function fmtDate(iso) {
+            const d = new Date(iso + 'T00:00:00');
+            return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+        function toNum(v) { const n = typeof v === 'number' ? v : parseInt(String(v || 0).replace(/[^\d-]/g, ''), 10); return isNaN(n) ? 0 : n; }
+        function toTitle(s) { return String(s || '').trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); }
+        function normalizeSppgName(str) {
+            return String(str || '').toLowerCase().trim().replace(/sppg/g, '').replace(/[^\w\s]/gi, '').replace(/\s+/g, ' ').trim();
+        }
+        function ratioColor(ratio) {
+            if (ratio >= 0.9) return { bar: '#5ab03c', text: 'text-brand-700', bg: 'bg-brand-50' };
+            if (ratio >= 0.7) return { bar: '#f59e0b', text: 'text-orange-700', bg: 'bg-orange-50' };
+            return { bar: '#ef4444', text: 'text-red-700', bg: 'bg-red-50' };
+        }
+        function statusMeta(key) {
+            if (key === 'sesuai') return { label: 'Diterima Sesuai', badge: 'bg-brand-50 text-brand-700' };
+            if (key === 'sebagian') return { label: 'Diterima Sebagian', badge: 'bg-orange-50 text-orange-700' };
+            return { label: 'Ada Kendala', badge: 'bg-red-50 text-red-700' };
+        }
+        function qualityChip(label, value, good) {
+            const cls = good ? 'bg-brand-50 text-brand-700' : 'bg-gray-100 text-gray-600';
+            return `<div class="${cls} rounded-lg px-2.5 py-1.5 min-w-0">
+                <div class="text-[9px] font-bold uppercase tracking-wide opacity-70 truncate">${label}</div>
+                <div class="text-[11px] font-extrabold truncate">${value}</div>
+            </div>`;
+        }
+
+        // ============================================================
+        // SECTION: PETA SEBARAN & DAFTAR SPPG
+        // ============================================================
+        let sppgLeafletMap = null, sppgMarkerLayer = null;
+        let currentDetailSppgId = null;
+        const SPPG_STATUS_COLOR = { beroperasi: '#5ab03c', persiapan: '#a78bfa', berhenti: '#f97316' };
+        const SPPG_STATUS_LABEL = { beroperasi: 'Beroperasi', persiapan: 'Tahap Persiapan', berhenti: 'Berhenti Sementara' };
+
+        function initSppgSection() {
+            document.querySelectorAll('.sppg-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.sppg-tab-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const mode = btn.dataset.sppgTab;
+                    document.getElementById('sppg-view-peta').classList.toggle('hidden', mode !== 'peta');
+                    document.getElementById('sppg-view-daftar').classList.toggle('hidden', mode !== 'daftar');
+                    if (mode === 'peta' && sppgLeafletMap) setTimeout(() => sppgLeafletMap.invalidateSize(), 50);
+                });
+            });
+
+            const searchEl = document.getElementById('sppg-search');
+            const selectEl = document.getElementById('sppg-filter-kecamatan');
+            searchEl.addEventListener('input', applySppgFilter);
+            selectEl.addEventListener('change', applySppgFilter);
+            searchEl.disabled = true;
+            selectEl.disabled = true;
+
+            initSppgMap();
+            renderSppgListSkeleton();
+            renderKecamatanAccordionSkeleton();
+
+            document.getElementById('sppg-detail-close').addEventListener('click', closeSppgDetail);
+            document.getElementById('sppg-detail-overlay').addEventListener('click', (e) => {
+                if (e.target.id === 'sppg-detail-overlay') closeSppgDetail();
+            });
+        }
+
+        function applySppgFilter() {
+            const term = document.getElementById('sppg-search').value.trim().toLowerCase();
+            const kec = document.getElementById('sppg-filter-kecamatan').value;
+            const filtered = SPPG_DATA.filter(s => {
+                const matchTerm = !term || s.nama.toLowerCase().includes(term) || s.desa.toLowerCase().includes(term);
+                const matchKec = !kec || s.kecamatan === kec;
+                return matchTerm && matchKec;
+            });
+            renderSppgList(filtered);
+            renderSppgMarkers(filtered);
+        }
+
+        function skeletonRowHtml() {
+            return `<div class="flex items-center gap-3 p-4 rounded-2xl border border-gray-100">
+                <div class="skeleton w-11 h-11 rounded-full flex-shrink-0"></div>
+                <div class="flex-1 min-w-0 space-y-2 py-1">
+                    <div class="skeleton h-3.5 w-3/4 rounded"></div>
+                    <div class="skeleton h-3 w-1/2 rounded"></div>
+                </div>
+            </div>`;
+        }
+        function errorStateHtml(message, retryFnName) {
+            return `<div class="col-span-full text-center py-10 px-4">
+                <i class="ph-duotone ph-wifi-slash text-3xl text-gray-300 block mb-2"></i>
+                <p class="text-sm text-gray-500 font-medium mb-4">${message}</p>
+                <button type="button" onclick="${retryFnName}()" class="px-5 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-full text-xs font-bold transition-all">Coba Lagi</button>
+            </div>`;
+        }
+
+        function renderSppgListSkeleton() {
+            document.getElementById('sppg-list-empty').classList.add('hidden');
+            document.getElementById('sppg-list').innerHTML = Array.from({ length: 6 }).map(skeletonRowHtml).join('');
+        }
+        function renderSppgListError() {
+            document.getElementById('sppg-list-empty').classList.add('hidden');
+            document.getElementById('sppg-list').innerHTML = errorStateHtml('Data SPPG tidak tersedia saat ini.', 'retrySppg');
+        }
+
+        function renderSppgList(list) {
+            const el = document.getElementById('sppg-list');
+            const empty = document.getElementById('sppg-list-empty');
+            if (!list.length) { el.innerHTML = ''; empty.classList.remove('hidden'); return; }
+            empty.classList.add('hidden');
+            el.innerHTML = list.map(s => {
+                const initials = s.nama.replace('SPPG ', '').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                return `
+                <div class="group flex items-center justify-between p-4 rounded-2xl bg-white border border-gray-100 hover:border-brand-200 hover:shadow-md transition-all duration-300 cursor-pointer" onclick="showSppgDetail('${s.id}')">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-full flex items-center justify-center font-extrabold text-xs flex-shrink-0 border" style="background:${SPPG_STATUS_COLOR[s.status]}1a;color:${SPPG_STATUS_COLOR[s.status]};border-color:${SPPG_STATUS_COLOR[s.status]}33;">${initials}</div>
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-sm text-gray-900 group-hover:text-brand-600 transition-colors truncate">${s.nama}</h4>
+                            <div class="text-[11px] font-semibold text-gray-500 truncate">${s.kecamatan} &middot; ${s.kapasitas ? fmtN(s.kapasitas) + ' porsi' : 'Kapasitas belum dilaporkan'}</div>
+                        </div>
+                    </div>
+                    <i class="ph-bold ph-caret-right text-gray-300 group-hover:text-brand-500 transition-colors flex-shrink-0"></i>
+                </div>`;
+            }).join('');
+        }
+
+        function initSppgMap() {
+            sppgLeafletMap = L.map('sppg-map', { scrollWheelZoom: false }).setView([-7.05, 107.62], 10.5);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 18
+            }).addTo(sppgLeafletMap);
+            sppgMarkerLayer = L.layerGroup().addTo(sppgLeafletMap);
+        }
+
+        function renderSppgMarkers(list) {
+            document.getElementById('sppg-map-skeleton').classList.add('hidden');
+            document.getElementById('sppg-map-error').classList.add('hidden');
+            sppgMarkerLayer.clearLayers();
+            let plotted = 0;
+            list.forEach(s => {
+                if (s.lat == null || s.lon == null) return;
+                plotted++;
+                const color = SPPG_STATUS_COLOR[s.status];
+                const marker = L.circleMarker([s.lat, s.lon], {
+                    radius: 8, color: '#fff', weight: 2, fillColor: color, fillOpacity: 0.95
+                });
+                marker.bindPopup(`<div style="font-weight:800;font-size:13px;margin-bottom:2px;">${s.nama}</div><div style="font-size:11px;color:#6b7280;">${s.kecamatan} &middot; ${SPPG_STATUS_LABEL[s.status]}</div>`);
+                marker.on('click', () => showSppgDetail(s.id));
+                marker.addTo(sppgMarkerLayer);
+            });
+            const noteEl = document.getElementById('sppg-map-note');
+            noteEl.classList.remove('skeleton');
+            noteEl.textContent = list.length
+                ? `${fmtN(plotted)} dari ${fmtN(list.length)} unit memiliki titik koordinat. Klik titik pada peta untuk melihat detail SPPG.`
+                : 'Tidak ada SPPG yang cocok dengan pencarian.';
+        }
+
+        function renderKecamatanAccordionSkeleton() {
+            document.getElementById('kecamatan-accordion').innerHTML = Array.from({ length: 6 }).map(() => `
+                <div class="bg-white border border-gray-100 rounded-2xl p-4">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="skeleton w-9 h-9 rounded-xl flex-shrink-0"></div>
+                        <div class="skeleton h-3.5 w-1/2 rounded"></div>
+                    </div>
+                    <div class="skeleton h-2.5 w-1/3 rounded"></div>
+                </div>`).join('');
+        }
+        function renderKecamatanAccordionError() {
+            document.getElementById('kecamatan-accordion').innerHTML = errorStateHtml('Rincian kecamatan tidak tersedia saat ini.', 'retrySppg');
+        }
+
+        function renderKecamatanAccordion() {
+            const kecList = [...new Set(SPPG_DATA.map(s => s.kecamatan))].sort();
+            const el = document.getElementById('kecamatan-accordion');
+            el.innerHTML = kecList.map((k, i) => {
+                const sppgCount = SPPG_DATA.filter(s => s.kecamatan === k).length;
+                const sekolahCount = SEKOLAH_DATA.length
+                    ? SEKOLAH_DATA.filter(s => s.kecamatan === k).length
+                    : new Set(LAPORAN_DATA.filter(l => l.kecamatan === k).map(l => l.instansi)).size;
+                return `
+                <div class="kec-item bg-white border border-gray-100 rounded-2xl overflow-hidden" id="kec-item-${i}">
+                    <button type="button" class="w-full flex items-center justify-between p-4 text-left" onclick="toggleKecamatan(${i})">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0"><i class="ph-fill ph-map-pin-area"></i></div>
+                            <span class="font-bold text-sm text-gray-900 truncate">${k}</span>
+                        </div>
+                        <i class="ph-bold ph-caret-down text-gray-400 kec-caret transition-transform flex-shrink-0"></i>
+                    </button>
+                    <div class="kec-body px-4">
+                        <div class="flex gap-6 pb-4 border-t border-gray-100 pt-3">
+                            <div><div class="text-lg font-extrabold text-gray-900">${sppgCount}</div><div class="text-[11px] font-bold text-gray-500">Unit SPPG</div></div>
+                            <div><div class="text-lg font-extrabold text-gray-900">${sekolahCount}</div><div class="text-[11px] font-bold text-gray-500">Sekolah/TPI Terlayani</div></div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function toggleKecamatan(i) {
+            document.getElementById(`kec-item-${i}`).classList.toggle('open');
+        }
+
+        function showSppgDetail(id) {
+            const s = SPPG_DATA.find(x => String(x.id) === String(id));
+            if (!s) return;
+            currentDetailSppgId = s.id;
+            const overlay = document.getElementById('sppg-detail-overlay');
+            const badge = document.getElementById('sppg-detail-badge');
+            badge.textContent = SPPG_STATUS_LABEL[s.status];
+            badge.style.background = SPPG_STATUS_COLOR[s.status] + '1a';
+            badge.style.color = SPPG_STATUS_COLOR[s.status];
+            document.getElementById('sppg-detail-title').textContent = s.nama;
+            document.getElementById('sppg-detail-sub').textContent = `${s.kecamatan} · ${s.desa}`;
+            document.getElementById('sppg-detail-alamat').textContent = s.alamat;
+            document.getElementById('sppg-detail-mitra').textContent = s.mitra + ' (Ketua: ' + s.ketua + ')';
+            document.getElementById('sppg-detail-kapasitas').textContent = s.kapasitas ? fmtN(s.kapasitas) + ' porsi/hari' : 'Belum dilaporkan';
+            document.getElementById('sppg-detail-maplink').href = `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}`;
+
+            // Laporan lapangan menyebut SPPG secara bebas (nama desa/orang/yayasan, bukan
+            // nama resmi), jadi kecocokan nama persis jarang terjadi di data asli. Coba
+            // cocokkan nama dulu, baru jatuh ke tingkat kecamatan sebagai representasi wilayah.
+            let laporanSppg = LAPORAN_DATA.filter(l => l.namaSppg.toLowerCase().trim() === s.nama.toLowerCase().trim());
+            let scopeIsExact = laporanSppg.length > 0;
+            if (!laporanSppg.length) laporanSppg = LAPORAN_DATA.filter(l => l.kecamatan === s.kecamatan);
+            laporanSppg = [...laporanSppg].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+
+            document.getElementById('sppg-detail-feed-title').textContent = scopeIsExact
+                ? 'Laporan Terbaru dari SPPG Ini'
+                : `Laporan Terbaru dari Kecamatan ${s.kecamatan}`;
+
+            const rasaBaikPct = laporanSppg.length ? Math.round(100 * laporanSppg.filter(l => l.citaRasa === 'Baik' || l.citaRasa === 'Cukup').length / laporanSppg.length) : 0;
+            const bersihBaikPct = laporanSppg.length ? Math.round(100 * laporanSppg.filter(l => l.kebersihan === 'Baik').length / laporanSppg.length) : 0;
+            document.getElementById('sppg-detail-rasa').textContent = laporanSppg.length ? rasaBaikPct + '%' : '-';
+            document.getElementById('sppg-detail-bersih').textContent = laporanSppg.length ? bersihBaikPct + '%' : '-';
+
+            const feedEl = document.getElementById('sppg-detail-feed');
+            if (!laporanSppg.length) {
+                feedEl.innerHTML = '<p class="text-xs text-gray-400 font-medium">Belum ada laporan tercatat untuk wilayah ini.</p>';
+            } else {
+                feedEl.innerHTML = laporanSppg.slice(0, 3).map(l => `
+                    <div class="flex items-center gap-3 cursor-pointer group" onclick="openLightbox(${l.id})">
+                        ${l.foto
+                        ? `<img src="${l.foto}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0" alt="${l.instansi}">`
+                        : `<div class="w-12 h-12 rounded-xl bg-gray-100 text-gray-300 flex items-center justify-center flex-shrink-0"><i class="ph-duotone ph-image text-xl"></i></div>`}
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-gray-900 truncate group-hover:text-brand-600 transition-colors">${l.instansi}</div>
+                            <div class="text-[10px] text-gray-500 font-semibold">${fmtDate(l.tanggal)}</div>
+                        </div>
+                    </div>`).join('');
+            }
+
+            renderPenerimaManfaatBlock(s);
+
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        const JENIS_GROUP_ICON = {
+            PAUD: 'ph-baby', TK: 'ph-baby', RA: 'ph-baby',
+            SD: 'ph-backpack', MI: 'ph-backpack',
+            SMP: 'ph-book-open', MTs: 'ph-book-open',
+            SMA: 'ph-graduation-cap', MA: 'ph-graduation-cap', SMK: 'ph-graduation-cap',
+            SLB: 'ph-puzzle-piece', PKBM: 'ph-puzzle-piece', PESANTREN: 'ph-puzzle-piece',
+            BALITA: 'ph-baby-carriage', BUMIL: 'ph-heartbeat', BUSUI: 'ph-heartbeat',
+        };
+        function penerimaRowHtml(r) {
+            const shortCode = JENIS_TO_TARGET_COL[r.jenis] || '-';
+            const icon = JENIS_GROUP_ICON[shortCode] || 'ph-users-three';
+            return `
+                <div class="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white p-3.5 transition hover:border-brand-200 hover:bg-brand-50/30">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><i class="ph-fill ${icon} text-lg"></i></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-bold text-gray-900 truncate">${r.namaKelompok}</p>
+                        <p class="mt-0.5 text-xs text-gray-500 truncate">${r.jenis || '-'}</p>
+                        <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
+                            <span class="rounded-md bg-gray-100 px-2 py-0.5 font-bold text-gray-600">${shortCode}</span>
+                            <span class="inline-flex items-center gap-1 font-semibold text-gray-600"><i class="ph-fill ph-users text-xs"></i>${fmtN(r.total)} penerima</span>
+                            <span class="text-gray-400">${r.laki}L / ${r.perempuan}P</span>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function renderPenerimaManfaatBlock(s) {
+            const totalEl = document.getElementById('sppg-detail-penerima-total');
+            const listEl = document.getElementById('sppg-detail-penerima-list');
+
+            if (loadState.sppgSurvey === 'loading') {
+                totalEl.textContent = '';
+                totalEl.classList.add('skeleton');
+                listEl.innerHTML = Array.from({ length: 3 }).map(() => `
+                    <div class="flex items-start gap-3 rounded-2xl border border-gray-100 p-3.5">
+                        <div class="skeleton w-10 h-10 rounded-xl flex-shrink-0"></div>
+                        <div class="flex-1 min-w-0 space-y-2 py-0.5">
+                            <div class="skeleton h-3.5 w-2/3 rounded"></div>
+                            <div class="skeleton h-3 w-1/3 rounded"></div>
+                        </div>
+                    </div>`).join('');
+                return;
+            }
+
+            totalEl.classList.remove('skeleton');
+
+            if (loadState.sppgSurvey === 'error') {
+                totalEl.textContent = '—';
+                listEl.innerHTML = errorStateHtml('Data penerima manfaat tidak tersedia saat ini.', 'retryPenerimaManfaat');
+                return;
+            }
+
+            const key = normalizeSppgName(s.nama);
+            const rows = (rawSurveyRows || []).filter(r => r.namaSppg && normalizeSppgName(r.namaSppg) === key)
+                .sort((a, b) => b.total - a.total);
+
+            if (!rows.length) {
+                totalEl.textContent = '-';
+                listEl.innerHTML = '<p class="text-xs text-gray-400 font-medium py-2">Belum ada data penerima manfaat tercatat untuk SPPG ini.</p>';
+                return;
+            }
+
+            const grandTotal = rows.reduce((sum, r) => sum + r.total, 0);
+            totalEl.textContent = `${fmtN(grandTotal)} penerima · ${rows.length} kelompok`;
+            listEl.innerHTML = rows.map(penerimaRowHtml).join('');
+        }
+        function retryPenerimaManfaat() {
+            retryTarget();
+            if (currentDetailSppgId != null) {
+                const s = SPPG_DATA.find(x => String(x.id) === String(currentDetailSppgId));
+                if (s) renderPenerimaManfaatBlock(s);
+            }
+        }
+
+        function closeSppgDetail() {
+            currentDetailSppgId = null;
+            const overlay = document.getElementById('sppg-detail-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        // ============================================================
+        // SECTION: TARGET VS REALISASI
+        // ============================================================
+        function initTargetRealisasiSection() {
+            document.querySelectorAll('.tr-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tr-tab-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const mode = btn.dataset.trTab;
+                    document.getElementById('tr-view-jenis').classList.toggle('hidden', mode !== 'jenis');
+                    document.getElementById('tr-view-kecamatan').classList.toggle('hidden', mode !== 'kecamatan');
+                    document.getElementById('tr-note').textContent = mode === 'kecamatan'
+                        ? 'Diurutkan dari capaian terendah, agar area yang butuh perhatian terlihat lebih dulu.'
+                        : 'Akumulasi seluruh Kabupaten Bandung, per jenis kelompok penerima manfaat.';
+                });
+            });
+            renderTrJenisSkeleton();
+            renderTrKecamatanSkeleton();
+        }
+
+        function trSkeletonCardHtml() {
+            return `<div class="bg-white rounded-[1.75rem] border border-gray-100 shadow-card p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="skeleton w-10 h-10 rounded-xl"></div>
+                    <div class="skeleton h-5 w-10 rounded"></div>
+                </div>
+                <div class="skeleton h-3.5 w-2/3 rounded mb-3"></div>
+                <div class="skeleton h-2 w-full rounded-full mb-2"></div>
+                <div class="skeleton h-3 w-1/2 rounded"></div>
+            </div>`;
+        }
+        function trSkeletonRowHtml() {
+            return `<div class="flex items-center gap-4 py-2">
+                <div class="skeleton h-3.5 w-24 rounded flex-shrink-0"></div>
+                <div class="skeleton flex-1 h-2 rounded-full"></div>
+                <div class="skeleton h-3.5 w-10 rounded flex-shrink-0"></div>
+            </div>`;
+        }
+        function renderTrJenisSkeleton() {
+            document.getElementById('tr-view-jenis').innerHTML = Array.from({ length: 5 }).map(trSkeletonCardHtml).join('');
+        }
+        function renderTrKecamatanSkeleton() {
+            document.getElementById('tr-view-kecamatan').innerHTML = Array.from({ length: 6 }).map(trSkeletonRowHtml).join('');
+        }
+        function renderTrJenis() {
+            const el = document.getElementById('tr-view-jenis');
+            el.innerHTML = TARGET_JENIS.map(r => {
+                const ratio = r.target > 0 ? r.realisasi / r.target : 0;
+                const pct = Math.round(ratio * 100);
+                const c = ratioColor(ratio);
+                return `
+                <div class="bg-white rounded-[1.75rem] border border-gray-100 shadow-card p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-10 h-10 rounded-xl ${c.bg} ${c.text} flex items-center justify-center"><i class="ph-duotone ${r.icon} text-lg"></i></div>
+                        <span class="text-lg font-extrabold ${c.text}">${pct}%</span>
+                    </div>
+                    <h4 class="font-bold text-sm text-gray-900 mb-2">${r.label}</h4>
+                    <div class="w-full bg-gray-100 rounded-full h-2 mb-2">
+                        <div class="h-full rounded-full" style="width:${Math.min(pct, 100)}%;background:${c.bar};"></div>
+                    </div>
+                    <div class="text-[11px] font-semibold text-gray-500">${fmtN(r.realisasi)} / ${fmtN(r.target)} jiwa</div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderTrKecamatan() {
+            const rows = TARGET_KECAMATAN
+                .map(r => ({ ...r, ratio: r.target > 0 ? r.realisasi / r.target : 0 }))
+                .sort((a, b) => a.ratio - b.ratio);
+            const el = document.getElementById('tr-view-kecamatan');
+            el.innerHTML = rows.map(r => {
+                const pct = Math.round(r.ratio * 100);
+                const c = ratioColor(r.ratio);
+                return `
+                <div class="flex items-center gap-4 py-2">
+                    <span class="w-28 flex-shrink-0 text-sm font-bold text-gray-800 truncate">${r.kecamatan}</span>
+                    <div class="flex-1 bg-gray-100 rounded-full h-2">
+                        <div class="h-full rounded-full" style="width:${Math.min(pct, 100)}%;background:${c.bar};"></div>
+                    </div>
+                    <span class="w-14 flex-shrink-0 text-right text-sm font-extrabold ${c.text}">${pct}%</span>
+                    <span class="w-32 flex-shrink-0 text-right text-[11px] font-semibold text-gray-400 hidden sm:block">${fmtN(r.realisasi)}/${fmtN(r.target)}</span>
+                </div>`;
+            }).join('');
+        }
+
+        // ============================================================
+        // SECTION: LAPORAN HARIAN
+        // ============================================================
+        let laporanState = { term: '', kecamatan: '', status: '', visible: 9 };
+
+        function initLaporanSection() {
+            renderLaporanSliderSkeleton();
+
+            const searchEl = document.getElementById('laporan-search');
+            const select = document.getElementById('laporan-filter-kecamatan');
+            searchEl.disabled = true;
+            select.disabled = true;
+
+            searchEl.addEventListener('input', (e) => {
+                laporanState.term = e.target.value.trim().toLowerCase();
+                laporanState.visible = 9;
+                renderLaporanGrid();
+            });
+            select.addEventListener('change', (e) => {
+                laporanState.kecamatan = e.target.value;
+                laporanState.visible = 9;
+                renderLaporanGrid();
+            });
+            document.querySelectorAll('.lap-status-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    document.querySelectorAll('.lap-status-chip').forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    laporanState.status = chip.dataset.status;
+                    laporanState.visible = 9;
+                    renderLaporanGrid();
+                });
+            });
+            document.getElementById('laporan-loadmore').addEventListener('click', () => {
+                laporanState.visible += 9;
+                renderLaporanGrid();
+            });
+
+            const toggleBtn = document.getElementById('laporan-explore-toggle');
+            const panel = document.getElementById('laporan-explore-panel');
+            const caret = document.getElementById('laporan-explore-caret');
+            toggleBtn.addEventListener('click', () => {
+                const willOpen = panel.classList.contains('hidden');
+                panel.classList.toggle('hidden');
+                caret.style.transform = willOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+                toggleBtn.firstChild.textContent = willOpen ? 'Tutup Panel Pencarian ' : 'Buka Panel Pencarian ';
+                if (willOpen) {
+                    if (loadState.pelaporan === 'done') renderLaporanGrid();
+                    else if (loadState.pelaporan === 'error') renderLaporanGridError();
+                    else renderLaporanGridSkeleton();
+                }
+            });
+
+            document.getElementById('laporan-lightbox-close').addEventListener('click', closeLightbox);
+            document.getElementById('laporan-lightbox').addEventListener('click', (e) => {
+                if (e.target.id === 'laporan-lightbox') closeLightbox();
+            });
+        }
+
+        function renderLaporanStats() {
+            const total = LAPORAN_DATA.length;
+            const sesuaiPct = Math.round(100 * LAPORAN_DATA.filter(l => l.statusKey === 'sesuai').length / total);
+            const rasaPct = Math.round(100 * LAPORAN_DATA.filter(l => l.citaRasa === 'Baik').length / total);
+            const bersihPct = Math.round(100 * LAPORAN_DATA.filter(l => l.kebersihan === 'Baik').length / total);
+            ['lap-stat-sesuai', 'lap-stat-rasa', 'lap-stat-bersih', 'lap-stat-total'].forEach(id => document.getElementById(id).classList.remove('skeleton'));
+            document.getElementById('lap-stat-sesuai').textContent = sesuaiPct + '%';
+            document.getElementById('lap-stat-rasa').textContent = rasaPct + '%';
+            document.getElementById('lap-stat-bersih').textContent = bersihPct + '%';
+            document.getElementById('lap-stat-total').textContent = fmtN(total);
+        }
+        function renderLaporanStatsError() {
+            ['lap-stat-sesuai', 'lap-stat-rasa', 'lap-stat-bersih', 'lap-stat-total'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.remove('skeleton');
+                el.textContent = '—';
+            });
+        }
+
+        function laporanSkeletonCardHtml() {
+            return `<div class="bg-white rounded-[1.75rem] border border-gray-100 shadow-card overflow-hidden flex-shrink-0">
+                <div class="h-40 w-full skeleton rounded-none"></div>
+                <div class="p-4 space-y-2">
+                    <div class="skeleton h-3.5 w-3/4 rounded"></div>
+                    <div class="skeleton h-3 w-1/2 rounded"></div>
+                </div>
+            </div>`;
+        }
+        function renderLaporanSliderSkeleton() {
+            document.getElementById('laporan-slider').innerHTML = Array.from({ length: 4 }).map(() => `<div class="w-[260px] snap-start">${laporanSkeletonCardHtml()}</div>`).join('');
+        }
+        function renderLaporanSliderError() {
+            document.getElementById('laporan-slider').innerHTML = `<div class="w-full">${errorStateHtml('Laporan harian tidak tersedia saat ini.', 'retryLaporan')}</div>`;
+        }
+        function renderLaporanGridSkeleton() {
+            document.getElementById('laporan-grid-empty').classList.add('hidden');
+            document.getElementById('laporan-loadmore-wrap').classList.add('hidden');
+            document.getElementById('laporan-grid').innerHTML = Array.from({ length: 6 }).map(laporanSkeletonCardHtml).join('');
+        }
+        function renderLaporanGridError() {
+            document.getElementById('laporan-grid-empty').classList.add('hidden');
+            document.getElementById('laporan-loadmore-wrap').classList.add('hidden');
+            document.getElementById('laporan-grid').innerHTML = errorStateHtml('Data laporan harian tidak tersedia saat ini.', 'retryLaporan');
+        }
+
+        function laporanCardHtml(l) {
+            const meta = statusMeta(l.statusKey);
+            return `
+            <div class="h-full bg-white rounded-[1.75rem] border border-gray-100 shadow-card hover:shadow-card-hover transition-all overflow-hidden cursor-pointer group flex flex-col" onclick="openLightbox(${l.id})">
+                <div class="h-40 w-full flex-shrink-0 overflow-hidden bg-gray-100 relative flex items-center justify-center">
+                    ${l.foto
+                    ? `<img src="${l.foto}" alt="${l.instansi}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">`
+                    : `<div class="flex flex-col items-center justify-center gap-1 text-gray-300">
+                               <i class="ph-duotone ph-image text-3xl"></i>
+                               <span class="text-[10px] font-bold text-gray-400">Foto Tidak Tersedia</span>
+                           </div>`}
+                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-extrabold whitespace-nowrap ${meta.badge}">${meta.label}</span>
+                </div>
+                <div class="p-4 flex-1 flex flex-col min-w-0">
+                    <h4 class="font-bold text-sm text-gray-900 truncate mb-0.5">${l.instansi}</h4>
+                    <p class="text-[11px] text-gray-500 font-semibold mb-3 truncate">${l.kecamatan} &middot; ${fmtDate(l.tanggal)}</p>
+                    <div class="grid grid-cols-2 gap-1.5 mt-auto">
+                        ${qualityChip('Porsi', l.porsi === 'Sesuai standar' ? 'Sesuai' : 'Kurang', l.porsi === 'Sesuai standar')}
+                        ${qualityChip('Cita Rasa', l.citaRasa, l.citaRasa === 'Baik' || l.citaRasa === 'Cukup')}
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderLaporanSlider() {
+            const featured = LAPORAN_DATA.slice(0, 10);
+            document.getElementById('laporan-slider').innerHTML = featured.map(l => `<div class="w-[260px] snap-start flex-shrink-0">${laporanCardHtml(l)}</div>`).join('');
+        }
+
+        function filteredLaporan() {
+            return LAPORAN_DATA.filter(l => {
+                const matchTerm = !laporanState.term || l.instansi.toLowerCase().includes(laporanState.term) || l.namaSppg.toLowerCase().includes(laporanState.term) || l.pelapor.toLowerCase().includes(laporanState.term);
+                const matchKec = !laporanState.kecamatan || l.kecamatan === laporanState.kecamatan;
+                const matchStatus = !laporanState.status || l.statusKey === laporanState.status;
+                return matchTerm && matchKec && matchStatus;
+            });
+        }
+
+        function renderLaporanGrid() {
+            const all = filteredLaporan();
+            const grid = document.getElementById('laporan-grid');
+            const empty = document.getElementById('laporan-grid-empty');
+            const loadmoreWrap = document.getElementById('laporan-loadmore-wrap');
+
+            if (!all.length) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                loadmoreWrap.classList.add('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+            const visible = all.slice(0, laporanState.visible);
+            grid.innerHTML = visible.map(laporanCardHtml).join('');
+            loadmoreWrap.classList.toggle('hidden', visible.length >= all.length);
+        }
+
+        function openLightbox(id) {
+            const l = LAPORAN_DATA.find(x => x.id === id);
+            if (!l) return;
+            const meta = statusMeta(l.statusKey);
+            const imgWrap = document.getElementById('laporan-lightbox-img').parentElement;
+            imgWrap.innerHTML = l.foto
+                ? `<img id="laporan-lightbox-img" src="${l.foto}" alt="Dokumentasi laporan" class="w-full h-full object-cover">`
+                : `<div id="laporan-lightbox-img" class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-gray-300"><i class="ph-duotone ph-image text-5xl"></i><span class="text-xs font-bold text-gray-400">Foto Tidak Tersedia</span></div>`;
+            const badge = document.getElementById('laporan-lightbox-badge');
+            badge.textContent = meta.label;
+            badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-3 ' + meta.badge;
+            document.getElementById('laporan-lightbox-title').textContent = l.instansi;
+            document.getElementById('laporan-lightbox-sub').textContent = `${l.namaSppg} · ${l.kecamatan} · ${fmtDate(l.tanggal)} · Pelapor: ${l.pelapor}`;
+            document.getElementById('laporan-lightbox-chips').innerHTML = [
+                qualityChip('Porsi', l.porsi, l.porsi === 'Sesuai standar'),
+                qualityChip('Kebersihan', l.kebersihan, l.kebersihan === 'Baik'),
+                qualityChip('Cita Rasa', l.citaRasa, l.citaRasa === 'Baik' || l.citaRasa === 'Cukup'),
+                qualityChip('Variasi Menu', l.variasi, l.variasi === 'Ya'),
+            ].join('');
+            document.getElementById('laporan-lightbox-kendala').textContent = l.kendala;
+
+            const box = document.getElementById('laporan-lightbox');
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            const box = document.getElementById('laporan-lightbox');
+            box.classList.add('hidden');
+            box.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        // ============================================================
+        // LIVE DATA WIRING (bandungkab.go.id APIs)
+        // Placeholder above renders instantly; this fetches the real datasets in the
+        // background and upgrades each section in place once they resolve. On failure
+        // or timeout, the placeholder simply stays (fallback ke data contoh).
+        // ============================================================
+        const API = {
+            korwil: 'https://api.bandungkab.go.id/api/data/mbg---sppg',
+            persiapan: 'https://api.bandungkab.go.id/api/data/pendataan-profil-sppg-persiapan-di-kabupaten-bandung-oleh-kecamatan',
+            profilKecamatan: 'https://api.bandungkab.go.id/api/data/pendataan-profil-sppg-aktif-di-kabupaten-bandung-oleh-kecamatan',
+            sekolah: 'https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-sekolah',
+            posyandu: 'https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-posyandu',
+            sppgSurvey: 'https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-sppg',
+            target: 'https://aplikasi.bandungkab.go.id/api/data-penerima-manfaat-mbg',
+            pelaporan: 'https://api.bandungkab.go.id/api/data/pelaporan-penerima-mbg',
+            sppg3t: 'https://aplikasi.bandungkab.go.id/api/mbg-data-sppg-3t',
+        };
+
+        async function fetchJSON(url, timeoutMs = 100000) {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+                clearTimeout(t);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return await res.json();
+            } catch (e) { clearTimeout(t); throw e; }
+        }
+
+        function parseLatLonFromAlamat(alamatRaw) {
+            const raw = String(alamatRaw || '');
+            const latIdx = raw.indexOf('Lat:');
+            if (latIdx === -1) return { alamat: raw, lat: null, lon: null };
+            const alamat = raw.substring(0, latIdx).trim();
+            const m = raw.substring(latIdx).match(/Lat:\s*(-?\d+\.?\d*)\s*Lon:\s*(-?\d+\.?\d*)/);
+            if (m) return { alamat, lat: parseFloat(m[1]), lon: parseFloat(m[2]) };
+            return { alamat, lat: null, lon: null };
+        }
+        function parseLatLonPair(str) {
+            if (!str) return [null, null];
+            const parts = String(str).split(',').map(s => parseFloat(s.trim()));
+            if (parts.length === 2 && isFinite(parts[0]) && isFinite(parts[1]) && !(parts[0] === 0 && parts[1] === 0)) return parts;
+            return [null, null];
+        }
+        function getSppgStatusKey(statusStr) {
+            const s = String(statusStr || '').toLowerCase();
+            if (s.includes('henti')) return 'berhenti';
+            if (s.includes('belum')) return 'persiapan';
+            if (s.includes('operasi')) return 'beroperasi';
+            return 'persiapan';
+        }
+
+        function normalizeSppgFromKorwil(data) {
+            return (data || []).map(item => {
+                const d = item.detail || {};
+                const { alamat, lat, lon } = parseLatLonFromAlamat(d.alamat || '');
+                return {
+                    id: 'k' + item.id,
+                    nama: d.nama || 'Tanpa Nama',
+                    kecamatan: toTitle(d.kecamatan || '-'),
+                    desa: toTitle(d.desa || '-'),
+                    alamat: alamat || '-',
+                    status: getSppgStatusKey(d.status),
+                    lat, lon,
+                    kapasitas: 0,
+                    mitra: d.yayasan || '-',
+                    ketua: (d.nama_ka_sppg || '-').split('`')[0].trim(),
+                };
+            });
+        }
+        function normalizeSppgFromPersiapan(data) {
+            return (data || []).map(item => {
+                const d = item.detail || {};
+                const [lat, lon] = parseLatLonPair(d.titik_lokasi);
+                return {
+                    id: 'p' + item.id,
+                    nama: d.nama_sppg || 'Tanpa Nama',
+                    kecamatan: toTitle(d.kecamatan || '-'),
+                    desa: toTitle(d.desa || '-'),
+                    alamat: d.alamat_lengkap_lokasi || '-',
+                    status: 'persiapan',
+                    lat, lon,
+                    kapasitas: 0,
+                    mitra: d.nama_mitra_atau_yayasan || '-',
+                    ketua: d.nama_ketua_sppg || '-',
+                };
+            });
+        }
+        function normalizeProfilKecamatan(data) {
+            return (data || []).map(item => {
+                const d = item.detail || {};
+                return {
+                    key: normalizeSppgName(d.nama_sppg || ''),
+                    namaMitra: d.nama_mitra_atau_yayasan || '',
+                    namaKetua: d.nama_ketua_sppg || '',
+                    totalProduksi: toNum(d.total_produksi),
+                };
+            }).filter(r => r.key);
+        }
+        function normalizeSekolah(data) {
+            return (data || []).map(item => {
+                const d = item.detail || item;
+                const status = String(d.sudah_menerima_mbg_atau_belum || '').trim();
+                return { kecamatan: toTitle(d.kecamatan || ''), sudah: /sudah/i.test(status) };
+            });
+        }
+        function normalizePosyandu(data) {
+            return (data || []).map(item => {
+                const d = item.detail || item;
+                const status = String(d.status_penerimaan || '').trim();
+                return { kecamatan: toTitle(d.kecamatan || ''), sudah: /sudah/i.test(status) };
+            });
+        }
+        function normalizeSppg3t(data) {
+            return (data || []).map(item => {
+                const [lat, lon] = parseLatLonPair(item['Koordinat']);
+                const sppgTerdekat = String(item['SPPG Tedekat'] || '').trim();
+                return {
+                    id: 't' + item.id,
+                    sekolah: item['Nama Sekolah'] || 'Tanpa Nama',
+                    kecamatan: toTitle(String(item['Nama Kecamatan'] || '-').replace(/^kec\.?\s*/i, '')),
+                    desa: toTitle(item['Desa'] || '-'),
+                    alamat: item['Alamat Lengkap / Kampung'] || '-',
+                    npsn: item['NPSN'] || '-',
+                    siswa: toNum(item['Jumlah Siswa']),
+                    lat, lon,
+                    sppgTerdekat: (!sppgTerdekat || sppgTerdekat === '-') ? '' : toTitle(sppgTerdekat),
+                };
+            });
+        }
+
+        const JENIS_TO_TARGET_COL = {
+            'Pendidikan Anak Usia Dini': 'PAUD', 'Taman Kanak-Kanak': 'TK', 'Raudhatul Athfal': 'RA',
+            'Sekolah Dasar (Kelas 1–3)': 'SD', 'Sekolah Dasar (Kelas 4–6)': 'SD',
+            'Sekolah Rakyat Setara SD Kelas 1–3': 'SD', 'Sekolah Rakyat Setara SD Kelas 4–6': 'SD',
+            'Madrasah Ibtidaiyah (Kelas 1–3)': 'MI', 'Madrasah Ibtidaiyah (Kelas 4–6)': 'MI',
+            'Sekolah Menengah Pertama': 'SMP', 'Sekolah Rakyat Setara SMP': 'SMP', 'Madrasah Tsanawiyah': 'MTs',
+            'Sekolah Menengah Atas': 'SMA', 'Sekolah Rakyat Setara SMA': 'SMA',
+            'Madrasah Aliyah': 'MA', 'Madrasah Aliyah Kejuruan': 'MA', 'Sekolah Menengah Kejuruan': 'SMK',
+            'Sekolah Luar Biasa': 'SLB', 'Pusat Kegiatan Belajar Masyarakat': 'PKBM', 'Pondok Pesantren': 'PESANTREN',
+            'Bawah Lima Tahun': 'BALITA', 'Bawah Tiga Tahun': 'BALITA', 'Ibu Hamil': 'BUMIL', 'Ibu Menyusui': 'BUSUI',
+        };
+        const TARGET_COL_GROUP = {
+            PAUD: 'PAUD', TK: 'PAUD', RA: 'PAUD',
+            SD: 'Pendidikan Dasar', MI: 'Pendidikan Dasar',
+            SMP: 'Pendidikan Menengah', MTs: 'Pendidikan Menengah', SMA: 'Pendidikan Menengah', MA: 'Pendidikan Menengah', SMK: 'Pendidikan Menengah',
+            SLB: 'Khusus & Nonformal', PKBM: 'Khusus & Nonformal', PESANTREN: 'Khusus & Nonformal',
+            BALITA: 'Ibu & Anak', BUMIL: 'Ibu & Anak', BUSUI: 'Ibu & Anak',
+        };
+        const GROUP_META = {
+            'PAUD': { icon: 'ph-baby' },
+            'Pendidikan Dasar': { icon: 'ph-backpack' },
+            'Pendidikan Menengah': { icon: 'ph-graduation-cap' },
+            'Khusus & Nonformal': { icon: 'ph-puzzle-piece' },
+            'Ibu & Anak': { icon: 'ph-heartbeat' },
+        };
+        const GROUP_ORDER = ['PAUD', 'Pendidikan Dasar', 'Pendidikan Menengah', 'Khusus & Nonformal', 'Ibu & Anak'];
+        const TARGET_COL_KEYS = Object.keys(TARGET_COL_GROUP);
+
+        function normalizeTarget(data) {
+            return (data || []).map(row => {
+                const g = (k) => toNum(row[k]);
+                const out = { _wilayah: String(row.Wilayah || row.wilayah || '').toUpperCase().trim() };
+                TARGET_COL_KEYS.forEach(k => out[k] = g(k));
+                out.PAUD = g('PAUD') + g('KB') + g('TPA') + g('SPS');
+                return out;
+            });
+        }
+        function normalizeSppgSurvey(data) {
+            return (data || []).map(item => {
+                const d = item.detail || item;
+                const laki = toNum(d.jumlah_lakilaki), perempuan = toNum(d.jumlah_perempuan);
+                return {
+                    jenis: d.jenis_kelompok_penerima_manfaat || '',
+                    kecamatan: String(d.kecamatan || '').toUpperCase().trim(),
+                    total: laki + perempuan,
+                    namaSppg: d.nama_sppg || '',
+                    namaKelompok: d.nama_kelompok_penerima_manfaat || '-',
+                    laki, perempuan,
+                };
+            });
+        }
+
+        function bucketJenisLaporan(jenis) {
+            const s = String(jenis || '');
+            if (s.startsWith('DITERIMA SESUAI')) return { key: 'sesuai', label: 'Diterima Sesuai' };
+            if (s.startsWith('JUMLAH KURANG')) return { key: 'sebagian', label: 'Diterima Sebagian' };
+            return { key: 'masalah', label: 'Ada Kendala' };
+        }
+        function normalizePelaporan(data) {
+            return (data || []).map(item => {
+                const d = item.detail || {};
+                const meta = bucketJenisLaporan(d.jenis_laporan);
+                return {
+                    id: item.id,
+                    namaSppg: d.nama_sppg || '-',
+                    instansi: d.nama_instansi__sekolah__unit__ponpes || '-',
+                    kecamatan: toTitle(d.kecamatan || '-'),
+                    tanggal: d.tanggal_laporan || '',
+                    pelapor: d.nama_pelapor || '-',
+                    jumlahSiswa: toNum(d.jumlah_siswa_penerima),
+                    statusKey: meta.key,
+                    statusLabel: meta.label,
+                    porsi: d.porsi_makanan || '-',
+                    kebersihan: d.kebersihan__kelayakan_makanan || '-',
+                    citaRasa: d.cita_rasa_makanan || '-',
+                    variasi: d.variasi_menu || '-',
+                    foto: d.dokumentasi_foto || '',
+                    kendala: d.kendala__usulan_perbaikan_terkait_makanan || '-',
+                };
+            }).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+        }
+
+        function aggregateTargetJenis(targetRows, surveyRows) {
+            const targetSum = {}, realSum = {};
+            TARGET_COL_KEYS.forEach(k => { targetSum[k] = 0; realSum[k] = 0; });
+            targetRows.forEach(row => TARGET_COL_KEYS.forEach(k => targetSum[k] += row[k] || 0));
+            surveyRows.forEach(r => { const k = JENIS_TO_TARGET_COL[r.jenis]; if (k) realSum[k] = (realSum[k] || 0) + r.total; });
+            return GROUP_ORDER.map(group => {
+                const keys = TARGET_COL_KEYS.filter(k => TARGET_COL_GROUP[k] === group);
+                const target = keys.reduce((s, k) => s + targetSum[k], 0);
+                const realisasi = keys.reduce((s, k) => s + realSum[k], 0);
+                return { key: group, label: group, icon: GROUP_META[group].icon, target, realisasi };
+            });
+        }
+        function aggregateTargetKecamatan(targetRows, surveyRows) {
+            const map = {};
+            function ensure(kRaw) {
+                const k = String(kRaw || '').toUpperCase().trim();
+                if (!k) return null;
+                if (!map[k]) map[k] = { kecamatan: toTitle(k), target: 0, realisasi: 0 };
+                return map[k];
+            }
+            targetRows.forEach(row => {
+                const r = ensure(row._wilayah);
+                if (r) r.target = TARGET_COL_KEYS.reduce((s, k) => s + (row[k] || 0), 0);
+            });
+            surveyRows.forEach(r => {
+                if (!JENIS_TO_TARGET_COL[r.jenis]) return;
+                const row = ensure(r.kecamatan);
+                if (row) row.realisasi += r.total;
+            });
+            return Object.values(map).filter(r => r.target > 0 || r.realisasi > 0);
+        }
+
+        function repopulateKecamatanSelect(selectEl, list) {
+            const prevVal = selectEl.value;
+            selectEl.innerHTML = '<option value="">Semua Kecamatan</option>';
+            [...new Set(list)].sort().forEach(k => {
+                const opt = document.createElement('option'); opt.value = k; opt.textContent = k;
+                selectEl.appendChild(opt);
+            });
+            selectEl.value = prevVal;
+        }
+
+        // Raw (pre-normalize) payloads, kept around so a section can be recomputed the
+        // moment its last dependency resolves, in whatever order they arrive.
+        let rawKorwil = null, rawPersiapan = null, rawProfilKecamatan = null;
+        let rawTargetRows = null, rawSurveyRows = null;
+
+        function fetchAndHandle(key, url, extract, onSuccess, onError) {
+            fetchJSON(url).then(json => {
+                loadState[key] = 'done';
+                onSuccess(extract(json));
+            }).catch(() => {
+                loadState[key] = 'error';
+                onError();
+            });
+        }
+
+        function loadLiveData() {
+            fetchAndHandle('korwil', API.korwil, j => j.data || [], data => { rawKorwil = data; tryRenderSppg(); }, tryRenderSppg);
+            fetchAndHandle('persiapan', API.persiapan, j => j.data || [], data => { rawPersiapan = data; tryRenderSppg(); }, tryRenderSppg);
+            fetchAndHandle('profilKecamatan', API.profilKecamatan, j => j.data || [], data => { rawProfilKecamatan = data; tryRenderSppg(); }, () => { });
+            fetchAndHandle('sekolah', API.sekolah, j => j.data || [], data => { SEKOLAH_DATA = normalizeSekolah(data); renderKecamatanAccordion(); renderRingkasanStats(); }, renderRingkasanStats);
+            fetchAndHandle('posyandu', API.posyandu, j => j.data || [], data => { POSYANDU_DATA = normalizePosyandu(data); renderRingkasanStats(); }, renderRingkasanStats);
+            fetchAndHandle('sppgSurvey', API.sppgSurvey, j => j.data || [], data => { rawSurveyRows = normalizeSppgSurvey(data); tryRenderTarget(); }, tryRenderTarget);
+            fetchAndHandle('target', API.target, j => (j.data && (j.data.info || j.data)) || [], data => { rawTargetRows = normalizeTarget(data); tryRenderTarget(); }, tryRenderTarget);
+            fetchAndHandle('pelaporan', API.pelaporan, j => j.data || [], onPelaporanLoaded, onPelaporanFailed);
+            fetchAndHandle('sppg3t', API.sppg3t, j => (j.data && (j.data.info || j.data)) || [], onSppg3tLoaded, onSppg3tFailed);
+        }
+
+        // ---- SPPG: korwil + persiapan render progressively as each resolves; profilKecamatan only enriches ----
+        function tryRenderSppg() {
+            if (loadState.korwil === 'loading' && loadState.persiapan === 'loading') return;
+            if (loadState.korwil === 'error' && loadState.persiapan === 'error') {
+                document.getElementById('sppg-map-skeleton').classList.add('hidden');
+                document.getElementById('sppg-map-error').classList.remove('hidden');
+                renderSppgListError();
+                renderKecamatanAccordionError();
+                renderRingkasanStats();
+                return;
+            }
+            const merged = [
+                ...(loadState.korwil === 'done' ? normalizeSppgFromKorwil(rawKorwil) : []),
+                ...(loadState.persiapan === 'done' ? normalizeSppgFromPersiapan(rawPersiapan) : []),
+            ];
+            if (loadState.profilKecamatan === 'done' && rawProfilKecamatan) {
+                const enrichMap = {};
+                normalizeProfilKecamatan(rawProfilKecamatan).forEach(r => { enrichMap[r.key] = r; });
+                merged.forEach(s => {
+                    const e = enrichMap[normalizeSppgName(s.nama)];
+                    if (e) {
+                        if (e.totalProduksi) s.kapasitas = e.totalProduksi;
+                        if (e.namaMitra && s.mitra === '-') s.mitra = e.namaMitra;
+                        if (e.namaKetua && s.ketua === '-') s.ketua = e.namaKetua;
+                    }
+                });
+            }
+            SPPG_DATA = merged;
+            document.getElementById('sppg-search').disabled = false;
+            document.getElementById('sppg-filter-kecamatan').disabled = false;
+            repopulateKecamatanSelect(document.getElementById('sppg-filter-kecamatan'), SPPG_DATA.map(s => s.kecamatan));
+            applySppgFilter();
+            renderKecamatanAccordion();
+            renderRingkasanStats();
+        }
+        function retrySppg() {
+            if (loadState.korwil === 'error') { loadState.korwil = 'loading'; fetchAndHandle('korwil', API.korwil, j => j.data || [], data => { rawKorwil = data; tryRenderSppg(); }, tryRenderSppg); }
+            if (loadState.persiapan === 'error') { loadState.persiapan = 'loading'; fetchAndHandle('persiapan', API.persiapan, j => j.data || [], data => { rawPersiapan = data; tryRenderSppg(); }, tryRenderSppg); }
+            document.getElementById('sppg-map-error').classList.add('hidden');
+            document.getElementById('sppg-map-skeleton').classList.remove('hidden');
+            renderSppgListSkeleton();
+            renderKecamatanAccordionSkeleton();
+        }
+
+        // ---- Target vs Realisasi: needs both target + sppgSurvey before ratios mean anything ----
+        function refreshOpenSppgDetailIfNeeded() {
+            if (currentDetailSppgId == null) return;
+            const s = SPPG_DATA.find(x => String(x.id) === String(currentDetailSppgId));
+            if (s) renderPenerimaManfaatBlock(s);
+        }
+
+        function tryRenderTarget() {
+            if (loadState.target === 'loading' || loadState.sppgSurvey === 'loading') return;
+            if (loadState.target === 'error' || loadState.sppgSurvey === 'error') {
+                renderTrFallback();
+                renderRingkasanStats();
+                refreshOpenSppgDetailIfNeeded();
+                return;
+            }
+            document.getElementById('tr-tabs').classList.remove('hidden');
+            document.querySelectorAll('.tr-tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.tr-tab-btn[data-tr-tab="jenis"]').classList.add('active');
+            document.getElementById('tr-view-jenis').classList.remove('hidden');
+            document.getElementById('tr-view-kecamatan').classList.add('hidden');
+            document.getElementById('tr-note').textContent = 'Akumulasi seluruh Kabupaten Bandung, per jenis kelompok penerima manfaat.';
+            TARGET_JENIS = aggregateTargetJenis(rawTargetRows, rawSurveyRows);
+            TARGET_KECAMATAN = aggregateTargetKecamatan(rawTargetRows, rawSurveyRows);
+            renderTrJenis();
+            renderTrKecamatan();
+            renderRingkasanStats();
+            refreshOpenSppgDetailIfNeeded();
+        }
+
+        // Cadangan statis dari BGN/Dinkes-Disdik-Kemenag, dipakai hanya saat API
+        // target+realisasi bermasalah. Angka snapshot, bukan real-time — selalu diberi
+        // label jelas supaya tidak disalahartikan sebagai data live.
+        function renderTrFallback() {
+            document.getElementById('tr-tabs').classList.add('hidden');
+            document.getElementById('tr-view-kecamatan').classList.add('hidden');
+            document.getElementById('tr-note').textContent = 'Akumulasi seluruh Kabupaten Bandung, per jenis kelompok penerima manfaat.';
+            const jenisEl = document.getElementById('tr-view-jenis');
+            jenisEl.classList.remove('hidden');
+            jenisEl.innerHTML = `
+                <div class="col-span-full">
+                    <div class="max-w-2xl mx-auto mb-6">
+                        <div class="bg-white p-6 md:p-8 rounded-[2rem] border border-gray-100 shadow-card flex flex-col sm:flex-row items-center justify-between gap-6">
+                            <div class="flex items-center gap-5">
+                                <div class="w-16 h-16 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-600 flex-shrink-0">
+                                    <i class="ph-fill ph-users-three text-3xl"></i>
+                                </div>
+                                <div class="text-left">
+                                    <p class="text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-1">Total Penerima</p>
+                                    <h4 class="text-3xl md:text-4xl font-black text-gray-900">1.253.236</h4>
+                                </div>
+                            </div>
+                            <div class="h-14 w-px bg-gray-100 hidden sm:block"></div>
+                            <div class="text-center sm:text-right">
+                                <p class="text-brand-600 font-black text-3xl">100%</p>
+                                <p class="text-gray-400 text-[10px] font-bold uppercase tracking-widest">Target Tercapai</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid sm:grid-cols-3 gap-4">
+                        <div class="bg-white p-6 rounded-[1.5rem] border border-gray-100 shadow-card">
+                            <div class="flex justify-between items-start mb-5 text-brand-600">
+                                <i class="ph-fill ph-stethoscope text-2xl"></i>
+                                <span class="text-[10px] font-black bg-brand-50 px-3 py-1 rounded-full">27.3%</span>
+                            </div>
+                            <p class="text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-1">Rincian Dinkes</p>
+                            <h4 class="text-2xl font-black text-gray-900 mb-5">342.726</h4>
+                            <div class="space-y-2.5 text-xs font-bold">
+                                <div class="flex justify-between"><span class="text-gray-500">Balita</span><span class="text-gray-900">213.739</span></div>
+                                <div class="flex justify-between"><span class="text-gray-500">Ibu Hamil</span><span class="text-gray-900">59.622</span></div>
+                                <div class="flex justify-between"><span class="text-gray-500">Ibu Menyusui</span><span class="text-gray-900">69.365</span></div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-[1.5rem] border border-gray-100 shadow-card">
+                            <div class="flex justify-between items-start mb-5 text-blue-600">
+                                <i class="ph-fill ph-graduation-cap text-2xl"></i>
+                                <span class="text-[10px] font-black bg-blue-50 px-3 py-1 rounded-full">55.8%</span>
+                            </div>
+                            <p class="text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-1">Rincian Disdik</p>
+                            <h4 class="text-2xl font-black text-gray-900 mb-5">699.006</h4>
+                            <div class="grid grid-cols-2 gap-y-2.5 gap-x-3 text-[11px] font-bold text-gray-500">
+                                <div>TK: <span class="text-gray-800">26.301</span></div>
+                                <div>SD: <span class="text-gray-800">358.623</span></div>
+                                <div>SMP: <span class="text-gray-800">143.141</span></div>
+                                <div>SMA: <span class="text-gray-800">65.542</span></div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-[1.5rem] border border-gray-100 shadow-card">
+                            <div class="flex justify-between items-start mb-5 text-orange-600">
+                                <i class="ph-fill ph-buildings text-2xl"></i>
+                                <span class="text-[10px] font-black bg-orange-50 px-3 py-1 rounded-full">11.5%</span>
+                            </div>
+                            <p class="text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-1">Rincian Kemenag</p>
+                            <h4 class="text-2xl font-black text-gray-900 mb-5">144.142</h4>
+                            <div class="space-y-2.5 text-xs font-bold">
+                                <div class="flex justify-between"><span class="text-gray-500">RA</span><span class="text-gray-900">31.769</span></div>
+                                <div class="flex justify-between"><span class="text-gray-500">Pesantren</span><span class="text-gray-900">8.071</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+        function retryTarget() {
+            renderTrJenisSkeleton();
+            renderTrKecamatanSkeleton();
+            loadState.target = 'loading';
+            loadState.sppgSurvey = 'loading';
+            fetchAndHandle('target', API.target, j => (j.data && (j.data.info || j.data)) || [], data => { rawTargetRows = normalizeTarget(data); tryRenderTarget(); }, tryRenderTarget);
+            fetchAndHandle('sppgSurvey', API.sppgSurvey, j => j.data || [], data => { rawSurveyRows = normalizeSppgSurvey(data); tryRenderTarget(); }, tryRenderTarget);
+        }
+
+        // ---- Laporan Harian: single endpoint ----
+        function onPelaporanLoaded(data) {
+            LAPORAN_DATA = normalizePelaporan(data);
+            document.getElementById('laporan-search').disabled = false;
+            document.getElementById('laporan-filter-kecamatan').disabled = false;
+            repopulateKecamatanSelect(document.getElementById('laporan-filter-kecamatan'), LAPORAN_DATA.map(l => l.kecamatan));
+            renderLaporanStats();
+            renderLaporanSlider();
+            setupAutoSlider('laporan-slider', 0.6);
+            laporanState.visible = 9;
+            if (!document.getElementById('laporan-explore-panel').classList.contains('hidden')) renderLaporanGrid();
+            renderKecamatanAccordion(); // sekolahCount falls back to LAPORAN_DATA when sekolah survey failed
+            renderRingkasanStats();
+        }
+        function onPelaporanFailed() {
+            renderLaporanStatsError();
+            renderLaporanSliderError();
+            renderRingkasanStats();
+        }
+        function retryLaporan() {
+            loadState.pelaporan = 'loading';
+            renderLaporanSliderSkeleton();
+            if (!document.getElementById('laporan-explore-panel').classList.contains('hidden')) renderLaporanGridSkeleton();
+            ['lap-stat-sesuai', 'lap-stat-rasa', 'lap-stat-bersih', 'lap-stat-total'].forEach(id => document.getElementById(id).classList.add('skeleton'));
+            fetchAndHandle('pelaporan', API.pelaporan, j => j.data || [], onPelaporanLoaded, onPelaporanFailed);
+        }
+
+        // ---- SPPG 3T (sekolah di wilayah Terdepan, Terluar, Tertinggal): single endpoint ----
+        function initSppg3tSection() {
+            const searchEl = document.getElementById('sppg3t-search');
+            const selectEl = document.getElementById('sppg3t-filter-kecamatan');
+            searchEl.addEventListener('input', applySppg3tFilter);
+            selectEl.addEventListener('change', applySppg3tFilter);
+            searchEl.disabled = true;
+            selectEl.disabled = true;
+            renderSppg3tListSkeleton();
+        }
+        function onSppg3tLoaded(data) {
+            SPPG3T_DATA = normalizeSppg3t(data);
+            document.getElementById('sppg3t-search').disabled = false;
+            document.getElementById('sppg3t-filter-kecamatan').disabled = false;
+            repopulateKecamatanSelect(document.getElementById('sppg3t-filter-kecamatan'), SPPG3T_DATA.map(s => s.kecamatan));
+            applySppg3tFilter();
+            renderSppg3tStats();
+        }
+        function onSppg3tFailed() {
+            renderSppg3tListError();
+            renderSppg3tStatsError();
+        }
+        function retrySppg3t() {
+            loadState.sppg3t = 'loading';
+            renderSppg3tListSkeleton();
+            ['stat-3t-sekolah', 'stat-3t-kecamatan', 'stat-3t-siswa', 'stat-3t-belum-sppg'].forEach(id => document.getElementById(id).classList.add('skeleton'));
+            fetchAndHandle('sppg3t', API.sppg3t, j => (j.data && (j.data.info || j.data)) || [], onSppg3tLoaded, onSppg3tFailed);
+        }
+
+        function applySppg3tFilter() {
+            const term = document.getElementById('sppg3t-search').value.trim().toLowerCase();
+            const kec = document.getElementById('sppg3t-filter-kecamatan').value;
+            const filtered = SPPG3T_DATA.filter(s => {
+                const matchTerm = !term || s.sekolah.toLowerCase().includes(term) || s.desa.toLowerCase().includes(term);
+                const matchKec = !kec || s.kecamatan === kec;
+                return matchTerm && matchKec;
+            });
+            renderSppg3tList(filtered);
+        }
+
+        function renderSppg3tListSkeleton() {
+            document.getElementById('sppg3t-list-empty').classList.add('hidden');
+            document.getElementById('sppg3t-list').innerHTML = Array.from({ length: 6 }).map(skeletonRowHtml).join('');
+        }
+        function renderSppg3tListError() {
+            document.getElementById('sppg3t-list-empty').classList.add('hidden');
+            document.getElementById('sppg3t-list').innerHTML = errorStateHtml('Data sekolah 3T tidak tersedia saat ini.', 'retrySppg3t');
+        }
+        function renderSppg3tStatsError() {
+            ['stat-3t-sekolah', 'stat-3t-kecamatan', 'stat-3t-siswa', 'stat-3t-belum-sppg'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.remove('skeleton');
+                el.textContent = '—';
+            });
+        }
+
+        function renderSppg3tList(list) {
+            const el = document.getElementById('sppg3t-list');
+            const empty = document.getElementById('sppg3t-list-empty');
+            if (!list.length) { el.innerHTML = ''; empty.classList.remove('hidden'); return; }
+            empty.classList.add('hidden');
+            el.innerHTML = list.map(s => `
+                <div class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-gray-100 hover:border-orange-200 hover:shadow-md transition-all duration-300">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-full flex items-center justify-center font-extrabold text-xs flex-shrink-0 border bg-orange-50 text-orange-600 border-orange-100">
+                            <i class="ph-duotone ph-graduation-cap text-lg"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-sm text-gray-900 truncate">${s.sekolah}</h4>
+                            <div class="text-[11px] font-semibold text-gray-500 truncate">${s.kecamatan} &middot; ${s.desa} &middot; ${fmtN(s.siswa)} siswa</div>
+                        </div>
+                    </div>
+                    ${s.sppgTerdekat
+                    ? `<span class="flex-shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-50 text-brand-700 border border-brand-100 whitespace-nowrap">${s.sppgTerdekat}</span>`
+                    : `<span class="flex-shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-100 whitespace-nowrap">Belum Ada SPPG</span>`}
+                </div>`).join('');
+        }
+
+        function renderSppg3tStats() {
+            const kecCount = new Set(SPPG3T_DATA.map(s => s.kecamatan)).size;
+            const totalSiswa = SPPG3T_DATA.reduce((s, r) => s + r.siswa, 0);
+            const belumSppg = SPPG3T_DATA.filter(s => !s.sppgTerdekat).length;
+            setStatOrDash('stat-3t-sekolah', true, fmtN(SPPG3T_DATA.length));
+            setStatOrDash('stat-3t-kecamatan', true, fmtN(kecCount));
+            setStatOrDash('stat-3t-siswa', true, fmtN(totalSiswa));
+            setStatOrDash('stat-3t-belum-sppg', true, fmtN(belumSppg));
+        }
+
+        function setStatOrDash(valueId, ready, text) {
+            const el = document.getElementById(valueId);
+            el.classList.remove('skeleton');
+            el.textContent = ready ? text : '—';
+        }
+
+        function renderRingkasanStats() {
+            const sppgSettled = loadState.korwil !== 'loading' && loadState.persiapan !== 'loading';
+            if (sppgSettled) {
+                const sppgOk = loadState.korwil === 'done' || loadState.persiapan === 'done';
+                const beroperasi = SPPG_DATA.filter(s => s.status === 'beroperasi');
+                const persiapan = SPPG_DATA.filter(s => s.status === 'persiapan');
+                setStatOrDash('stat-sppg-beroperasi', sppgOk, fmtN(beroperasi.length));
+                setStatOrDash('stat-sppg-beroperasi-sub', sppgOk, `${[...new Set(beroperasi.map(s => s.kecamatan))].length} kecamatan`);
+                setStatOrDash('stat-sppg-persiapan', sppgOk, fmtN(persiapan.length));
+            }
+
+            if (loadState.sekolah !== 'loading') {
+                const ok = loadState.sekolah === 'done' && SEKOLAH_DATA.length > 0;
+                const sudah = ok ? SEKOLAH_DATA.filter(s => s.sudah).length : 0;
+                setStatOrDash('stat-sekolah', ok, fmtN(SEKOLAH_DATA.length));
+                setStatOrDash('stat-sekolah-sub', ok, `${Math.round(100 * sudah / SEKOLAH_DATA.length)}% sudah menerima MBG`);
+            }
+
+            if (loadState.posyandu !== 'loading') {
+                setStatOrDash('stat-posyandu', loadState.posyandu === 'done', fmtN(POSYANDU_DATA.length));
+            }
+
+            if (loadState.pelaporan !== 'loading') {
+                const ok = loadState.pelaporan === 'done' && LAPORAN_DATA.length > 0;
+                let text = '—';
+                if (ok) {
+                    const latestDate = LAPORAN_DATA.reduce((max, l) => l.tanggal > max ? l.tanggal : max, LAPORAN_DATA[0].tanggal);
+                    text = fmtN(LAPORAN_DATA.filter(l => l.tanggal === latestDate).length);
+                }
+                setStatOrDash('stat-laporan-hari-ini', ok, text);
+            }
+
+            const targetSettled = loadState.target !== 'loading' && loadState.sppgSurvey !== 'loading';
+            if (targetSettled) {
+                const ok = loadState.target === 'done' && loadState.sppgSurvey === 'done' && TARGET_JENIS.length > 0;
+                let text = '—';
+                if (ok) {
+                    const totalTarget = TARGET_JENIS.reduce((s, r) => s + r.target, 0);
+                    const totalReal = TARGET_JENIS.reduce((s, r) => s + r.realisasi, 0);
+                    text = totalTarget > 0 ? Math.round(100 * totalReal / totalTarget) + '%' : '—';
+                }
+                setStatOrDash('stat-capaian', ok, text);
+            }
+        }
+    </script>
+</body>
+
+</html>

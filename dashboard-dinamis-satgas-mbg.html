@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Dinamis Satgas MBG | Kabupaten Bandung</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Lucide Icons (UI chrome) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Font Awesome 4 (menu API mengirim ikon berformat fa4, mis. "fa fa-certificate") -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#0f172a',
+                        secondary: '#5b6472',
+                        accent: '#2563eb',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8f9fb;
+        }
+
+        .hidden { display: none !important; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d6dae2; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #b0b7c3; }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUpFade 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        /* Flat white header, subtle separation instead of decorative glass blur */
+        .glass-header {
+            background: #ffffff;
+            border-bottom: 1px solid #ebedf1;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        }
+
+        /* Reusable card surface: white, 1px hairline border, soft two-layer shadow, 12px radius */
+        .surface {
+            background: #ffffff;
+            border: 1px solid #e8eaef;
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 6px 16px -10px rgba(15, 23, 42, 0.10);
+        }
+
+        /* Skeleton shimmer */
+        .skeleton {
+            background: linear-gradient(90deg, #eceef2 25%, #f5f6f8 37%, #eceef2 63%);
+            background-size: 400% 100%;
+            animation: shimmer 1.4s ease infinite;
+            border-radius: 12px;
+        }
+        @keyframes shimmer {
+            0% { background-position: 100% 50%; }
+            100% { background-position: 0 50%; }
+        }
+
+        /* Menu card */
+        .menu-card {
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            position: relative;
+        }
+        .menu-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 16px 28px -14px rgba(15, 23, 42, 0.16);
+        }
+        .menu-card-wash {
+            position: absolute; inset: 0; border-radius: inherit;
+            opacity: 0.05; pointer-events: none;
+        }
+
+        /* Offset for scrollIntoView so the sticky nav doesn't cover the group header */
+        .menu-group { scroll-margin-top: 84px; }
+
+        /* Horizontal scroll rows (chips, recent) without a visible scrollbar */
+        .hscroll { scrollbar-width: none; -ms-overflow-style: none; }
+        .hscroll::-webkit-scrollbar { display: none; }
+
+        .dept-chip {
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        /* Table */
+        #data-table-wrap { max-height: 62vh; }
+        #data-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #f9fafb;
+        }
+        #data-table tbody tr:hover { background: #f8f9fb; }
+        .th-sort-btn { cursor: pointer; user-select: none; }
+        .cell-clip {
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Detail drawer */
+        #detail-overlay {
+            position: fixed; inset: 0; z-index: 60;
+            background: rgba(15, 23, 42, 0.4);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        #detail-overlay.open { opacity: 1; pointer-events: auto; }
+        #detail-panel {
+            position: fixed; right: 0; top: 0; bottom: 0;
+            width: 100%; max-width: 480px;
+            background: white;
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: -8px 0 32px -8px rgba(15, 23, 42, 0.18);
+        }
+        #detail-overlay.open #detail-panel { transform: translateX(0); }
+
+        .dr-row { display: flex; flex-direction: column; gap: 3px; padding: 12px 0; border-bottom: 1px solid #f1f2f5; }
+        .dr-k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: #98a1b0; }
+        .dr-v { font-size: 14px; color: #1f2430; word-break: break-word; }
+
+        .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    </style>
+</head>
+
+<body class="font-sans text-primary">
+
+    <!-- Page loading splash -->
+    <div id="page-loading" class="fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center gap-3">
+        <div class="w-10 h-10 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-sm text-secondary">Memuat menu Satgas MBG...</p>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="glass-header sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-5 sm:px-8 py-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <button id="btn-back" class="hidden shrink-0 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <div class="w-9 h-9 rounded-xl bg-accent text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="nav-title" class="text-sm sm:text-base font-semibold truncate">Dashboard Dinamis Satgas MBG</h1>
+                    <p id="nav-subtitle" class="text-xs text-secondary truncate">Kabupaten Bandung</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-refresh" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition" title="Muat ulang">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-10">
+
+        <!-- Global error banner (menu load failure) -->
+        <div id="menu-error" class="hidden mb-6 rounded-xl border border-danger/25 bg-red-50 text-red-700 px-4 py-3 text-sm flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                <span id="menu-error-text">Gagal memuat menu.</span>
+            </div>
+            <button id="btn-retry-menu" class="shrink-0 px-3 py-1.5 rounded-xl bg-danger text-white text-xs font-semibold hover:bg-red-600">Coba Lagi</button>
+        </div>
+
+        <!-- ===================== VIEW: MENU GRID ===================== -->
+        <section id="view-menu">
+            <div class="mb-6">
+                <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">Menu Aplikasi Satgas MBG</h2>
+                <p id="menu-count-text" class="text-sm text-secondary mt-1.5">Memuat daftar menu...</p>
+            </div>
+
+            <!-- Strip ringkasan statistik -->
+            <div id="menu-stats" class="hidden surface px-5 py-4 flex flex-wrap items-center gap-x-8 gap-y-3 mb-6"></div>
+
+            <!-- Terakhir Dibuka -->
+            <div id="recent-section" class="hidden mb-8">
+                <h3 class="text-sm font-semibold text-secondary uppercase tracking-wide mb-3">Terakhir Dibuka</h3>
+                <div id="recent-list" class="hscroll flex gap-3 overflow-x-auto pb-1 -mx-1 px-1"></div>
+            </div>
+
+            <div class="relative mb-4">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input id="menu-search" type="text" placeholder="Cari menu (mis. SPPG, Posyandu, Sekolah)..."
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">
+            </div>
+
+            <!-- Chip navigasi departemen -->
+            <div id="dept-chips" class="hidden hscroll flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 mb-8"></div>
+
+            <div id="menu-skeleton" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                <!-- skeleton placeholders injected by JS -->
+            </div>
+
+            <div id="menu-groups" class="space-y-10"></div>
+
+            <div id="menu-empty" class="hidden text-center py-16 text-secondary">
+                <i data-lucide="search-x" class="w-10 h-10 mx-auto mb-3 text-slate-300"></i>
+                <p class="text-sm">Tidak ada menu yang cocok dengan pencarian.</p>
+            </div>
+        </section>
+
+        <!-- ===================== VIEW: DATA GENERIK ===================== -->
+        <section id="view-data" class="hidden">
+            <div id="data-view-header" class="mb-6">
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-2">
+                    <div class="min-w-0">
+                        <p id="data-breadcrumb" class="text-xs font-semibold text-accent uppercase tracking-wide mb-1.5"></p>
+                        <h2 id="data-title" class="text-xl sm:text-2xl font-semibold tracking-tight"></h2>
+                        <p id="data-desc" class="text-sm text-secondary mt-1.5"></p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-refresh-slug" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Muat Ulang
+                        </button>
+                        <button id="btn-open-form" class="px-3.5 py-2 rounded-xl border border-accent/30 text-accent hover:bg-accent/5 text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i data-lucide="square-pen" class="w-3.5 h-3.5"></i> Buka Formulir
+                        </button>
+                        <button id="btn-export" class="px-3.5 py-2 rounded-xl bg-accent text-white hover:bg-blue-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Excel
+                        </button>
+                    </div>
+                </div>
+                <div id="data-hak-akses" class="flex flex-wrap gap-1.5 mt-3"></div>
+            </div>
+
+            <!-- format API non-fatal notice -->
+            <div id="format-warning" class="hidden mb-5 rounded-xl border border-warning/25 bg-amber-50 text-amber-700 px-4 py-3 text-xs flex items-center gap-2">
+                <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Metadata kolom tidak tersedia, menampilkan data dengan label otomatis dari nama field.</span>
+            </div>
+
+            <!-- data API error -->
+            <div id="data-error" class="hidden mb-5 rounded-xl border border-danger/25 bg-red-50 text-red-700 px-4 py-3 text-sm flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                    <span id="data-error-text">Gagal memuat data.</span>
+                </div>
+                <button id="btn-retry-data" class="shrink-0 px-3 py-1.5 rounded-xl bg-danger text-white text-xs font-semibold hover:bg-red-600">Coba Lagi</button>
+            </div>
+
+            <div id="data-loading" class="hidden py-16 text-center text-secondary">
+                <div class="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                <p class="text-sm">Memuat data...</p>
+                <p class="text-xs text-slate-400 mt-1">Beberapa data cukup besar, mohon tunggu hingga 1-2 menit.</p>
+            </div>
+
+            <div id="data-content" class="hidden">
+                <!-- Ringkasan: stat tiles -->
+                <div id="data-stats" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5"></div>
+
+                <!-- Ringkasan: tren & distribusi -->
+                <div id="data-charts" class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+                    <div class="surface p-5">
+                        <h3 class="text-sm font-semibold text-primary">Tren Data Masuk</h3>
+                        <p class="text-xs text-secondary mt-0.5 mb-5">Jumlah data berdasarkan bulan pencatatan</p>
+                        <div id="trend-chart"></div>
+                    </div>
+                    <div id="dist-panel" class="surface p-5">
+                        <h3 id="dist-chart-title" class="text-sm font-semibold text-primary">Distribusi Teratas</h3>
+                        <p id="dist-chart-subtitle" class="text-xs text-secondary mt-0.5 mb-5"></p>
+                        <div id="dist-chart" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- Toolbar: search + dynamic filters + column toggle + page size -->
+                <div class="surface p-4 sm:p-5 mb-5">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="relative flex-1 min-w-[200px]">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input id="data-search" type="text" placeholder="Cari di semua kolom..."
+                                class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">
+                        </div>
+                        <div id="data-filters" class="flex flex-wrap items-center gap-2"></div>
+                        <select id="data-sort-order" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+                            <option value="">Urutan Bawaan</option>
+                            <option value="updated_desc">Diperbarui: Terbaru</option>
+                            <option value="updated_asc">Diperbarui: Terlama</option>
+                        </select>
+                        <button id="btn-toggle-columns" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50 flex items-center gap-1.5">
+                            <i data-lucide="columns-3" class="w-3.5 h-3.5"></i> <span id="toggle-columns-label">Semua Kolom</span>
+                        </button>
+                        <select id="data-pagesize" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+                            <option value="10">10 / hal</option>
+                            <option value="25" selected>25 / hal</option>
+                            <option value="50">50 / hal</option>
+                            <option value="100">100 / hal</option>
+                        </select>
+                    </div>
+                    <p id="data-summary-text" class="text-xs text-secondary mt-3"></p>
+                </div>
+
+                <div id="data-table-wrap" class="surface overflow-auto custom-scrollbar">
+                    <table id="data-table" class="w-full text-sm border-collapse">
+                        <thead></thead>
+                        <tbody></tbody>
+                    </table>
+                    <div id="table-empty" class="hidden py-16 text-center text-secondary">
+                        <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-3 text-slate-300"></i>
+                        <p class="text-sm">Tidak ada data yang cocok dengan filter.</p>
+                    </div>
+                </div>
+
+                <div id="data-pager" class="flex flex-wrap items-center justify-between gap-3 mt-5"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-5 sm:px-8 py-10 text-center text-xs text-slate-400">
+        Dashboard Dinamis Satgas MBG &middot; Data diambil langsung dari API Aplikasi Satgas MBG Kabupaten Bandung
+    </footer>
+
+    <!-- Detail drawer -->
+    <div id="detail-overlay">
+        <div id="detail-panel" class="flex flex-col">
+            <div class="flex items-center justify-between px-6 py-5 border-b border-slate-100 shrink-0">
+                <h3 class="font-semibold text-base">Detail Data</h3>
+                <button id="btn-close-detail" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="detail-body" class="flex-1 overflow-y-auto custom-scrollbar px-6 py-2"></div>
+            <div id="detail-meta" class="px-6 py-4 border-t border-slate-100 text-xs text-slate-400 shrink-0"></div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // =========================================================
+        // CONSTANTS
+        // =========================================================
+        var API_MENU = 'https://api.bandungkab.go.id/api/data/menu-aplikasi-satgas-mbg-v';
+        var API_DATA_BASE = 'https://api.bandungkab.go.id/api/data/';
+        var API_FORMAT_BASE = 'https://api.bandungkab.go.id/api/form/format/';
+        var FORM_INPUT_BASE = 'https://aplikasi.bandungkab.go.id/formulir/';
+        var CACHE_TTL_MS = 5 * 60 * 1000;
+        var FILTER_DISTINCT_MAX = 40;
+        var DEFAULT_VISIBLE_COLS = 8;
+
+        // =========================================================
+        // UTILITIES
+        // =========================================================
+        function escHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function fmtN(n) {
+            var num = Number(n);
+            if (isNaN(num)) return escHtml(n);
+            return new Intl.NumberFormat('id-ID').format(num);
+        }
+
+        function toNum(v) {
+            if (typeof v === 'number') return v;
+            var cleaned = String(v == null ? '' : v).replace(/[^0-9.-]/g, '');
+            var n = parseFloat(cleaned);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function debounce(fn, ms) {
+            var t;
+            return function () {
+                var args = arguments, ctx = this;
+                clearTimeout(t);
+                t = setTimeout(function () { fn.apply(ctx, args); }, ms);
+            };
+        }
+
+        function fetchJSON(url, timeoutMs) {
+            timeoutMs = timeoutMs || 120000; // beberapa endpoint (mis. survey-penerima-manfaat-mbg-oleh-sppg) lambat merespons
+            var ctrl = new AbortController();
+            var t = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+            return fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
+                .then(function (res) {
+                    clearTimeout(t);
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                })
+                .catch(function (err) {
+                    clearTimeout(t);
+                    throw err;
+                });
+        }
+
+        function readCache(key) {
+            try {
+                var raw = sessionStorage.getItem(key);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch (e) { return null; }
+        }
+        function writeCache(key, payload) {
+            try {
+                sessionStorage.setItem(key, JSON.stringify({ fetchedAt: Date.now(), payload: payload }));
+            } catch (e) { /* quota exceeded / private mode - ignore */ }
+        }
+        function clearCache(key) {
+            try { sessionStorage.removeItem(key); } catch (e) {}
+        }
+
+        function cachedFetchJSON(cacheKey, url, opts) {
+            opts = opts || {};
+            var forceRefresh = !!opts.forceRefresh;
+            var ttlMs = opts.ttlMs || CACHE_TTL_MS;
+            if (!forceRefresh) {
+                var cached = readCache(cacheKey);
+                if (cached && (Date.now() - cached.fetchedAt) < ttlMs) {
+                    return Promise.resolve(cached.payload);
+                }
+            }
+            return fetchJSON(url).then(function (payload) {
+                writeCache(cacheKey, payload);
+                return payload;
+            });
+        }
+
+        function slugifyLabel(text) {
+            return String(text || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_+|_+$/g, '');
+        }
+
+        function prettifyKey(key) {
+            return String(key || '')
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+        }
+
+        var TYPE_ALIASES = {
+            dropdown: 'dropdown', select: 'dropdown', radio: 'dropdown', checkbox: 'multiselect',
+            text: 'text', textarea: 'textarea', number: 'number', date: 'date',
+            map: 'map', image: 'image', file: 'file'
+        };
+        function normalizeQuestionType(t) {
+            return TYPE_ALIASES[String(t || '').toLowerCase()] || 'text';
+        }
+
+        function inferType(value) {
+            if (value === null || value === undefined || value === '') return 'text';
+            var s = String(value).trim();
+            if (typeof value === 'number' || /^-?\d+(\.\d+)?$/.test(s)) return 'number';
+            if (/^-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+$/.test(s) || /lat\s*:/i.test(s) || /lon\s*:/i.test(s)) return 'map';
+            if (/\.(jpe?g|png|gif|webp)(\?|$)/i.test(s) || /\/(uploads|storage)\//i.test(s)) return 'image';
+            if (/^https?:\/\//i.test(s)) return 'url';
+            if (/^\d{4}-\d{2}-\d{2}/.test(s)) return 'date';
+            if (s.length > 120) return 'textarea';
+            return 'text';
+        }
+
+        function parseLatLon(raw) {
+            var s = String(raw || '');
+            var m = s.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+            if (m) return [parseFloat(m[1]), parseFloat(m[2])];
+            var latM = s.match(/lat\s*:?\s*(-?\d{1,3}\.\d+)/i);
+            var lonM = s.match(/lon\s*:?\s*(-?\d{1,3}\.\d+)/i);
+            if (latM && lonM) return [parseFloat(latM[1]), parseFloat(lonM[1])];
+            return null;
+        }
+
+        function formatDateId(raw) {
+            var d = new Date(String(raw).replace(' ', 'T'));
+            if (isNaN(d.getTime())) return escHtml(raw);
+            try {
+                return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            } catch (e) { return escHtml(raw); }
+        }
+
+        var FIELD_FORMATTERS = {
+            number: function (v) { return '<span class="font-semibold tabular-nums">' + fmtN(toNum(v)) + '</span>'; },
+            text: function (v) { return escHtml(v); },
+            textarea: function (v) { return '<span class="whitespace-pre-wrap">' + escHtml(v) + '</span>'; },
+            date: function (v) { return formatDateId(v); },
+            dropdown: function (v) {
+                if (v === null || v === undefined || v === '') return '<span class="text-slate-300">&mdash;</span>';
+                return '<span class="badge bg-accent/10 text-accent border border-accent/20">' + escHtml(v) + '</span>';
+            },
+            multiselect: function (v) {
+                return '<span class="badge bg-violet-50 text-violet-700 border border-violet-200">' + escHtml(v) + '</span>';
+            },
+            map: function (v) {
+                var coords = parseLatLon(v);
+                if (!coords) return escHtml(v);
+                var url = 'https://www.google.com/maps?q=' + coords[0] + ',' + coords[1];
+                return '<a href="' + url + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-accent hover:underline font-medium">' +
+                    '<i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Buka di Peta</a>';
+            },
+            image: function (v) {
+                if (!v) return '<span class="text-slate-300">&mdash;</span>';
+                var src = escHtml(v);
+                return '<a href="' + src + '" target="_blank" rel="noopener"><img src="' + src + '" loading="lazy" ' +
+                    'class="w-12 h-12 object-cover rounded-xl border border-slate-200" ' +
+                    'onerror="this.onerror=null;this.src=\'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2248%22 height=%2248%22%3E%3Crect width=%2248%22 height=%2248%22 fill=%22%23f1f5f9%22/%3E%3C/svg%3E\';"></a>';
+            },
+            url: function (v) {
+                return '<a href="' + escHtml(v) + '" target="_blank" rel="noopener" class="text-accent hover:underline font-medium inline-flex items-center gap-1">' +
+                    '<i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Tautan</a>';
+            },
+            file: function (v) {
+                return '<a href="' + escHtml(v) + '" target="_blank" rel="noopener" class="text-accent hover:underline font-medium inline-flex items-center gap-1">' +
+                    '<i data-lucide="file-down" class="w-3.5 h-3.5"></i> Unduh</a>';
+            },
+            default: function (v) { return escHtml(v == null ? '—' : String(v)); }
+        };
+        function formatFieldValue(value, type) {
+            if (value === null || value === undefined || value === '') return '<span class="text-slate-300">&mdash;</span>';
+            var fn = FIELD_FORMATTERS[type] || FIELD_FORMATTERS.default;
+            try { return fn(value); } catch (e) { return FIELD_FORMATTERS.default(value); }
+        }
+        function rawValueForExport(value) {
+            if (value === null || value === undefined) return '';
+            return String(value);
+        }
+
+        // =========================================================
+        // GENERIC FIELD-META / RECORD NORMALIZATION
+        // =========================================================
+        function buildFieldMeta(formatResponse) {
+            var meta = {};
+            var list = (formatResponse && formatResponse.data) || [];
+            list.forEach(function (q, idx) {
+                var key = slugifyLabel(q.question_text);
+                if (!key) return;
+                meta[key] = {
+                    key: key,
+                    label: q.question_text,
+                    type: normalizeQuestionType(q.question_type),
+                    required: !!(q.validation_rules && q.validation_rules.required),
+                    options: q.options || null,
+                    order: idx
+                };
+            });
+            return meta;
+        }
+
+        function normalizeGeneric(rawRecord, fieldMeta) {
+            var d = rawRecord.detail || rawRecord;
+            var keys = Object.keys(d);
+            var fields = keys.map(function (key) {
+                var m = fieldMeta[key];
+                var type = m ? m.type : inferType(d[key]);
+                return {
+                    key: key,
+                    label: m ? m.label : prettifyKey(key),
+                    rawValue: d[key],
+                    type: type,
+                    formatted: formatFieldValue(d[key], type),
+                    order: m ? m.order : 9999
+                };
+            });
+            fields.sort(function (a, b) { return a.order - b.order; });
+            return {
+                id: rawRecord.id,
+                status: rawRecord.status,
+                createdBy: rawRecord.created_by,
+                createdAt: rawRecord.created_at,
+                updatedBy: rawRecord.updated_by,
+                updatedAt: rawRecord.updated_at,
+                detail: d,
+                fields: fields
+            };
+        }
+
+        function resolveColumns(records, fieldMeta) {
+            var metaKeys = Object.keys(fieldMeta);
+            var cols;
+            if (metaKeys.length) {
+                cols = metaKeys.slice().sort(function (a, b) { return fieldMeta[a].order - fieldMeta[b].order; })
+                    .map(function (k) { return { key: k, label: fieldMeta[k].label, type: fieldMeta[k].type }; });
+            } else {
+                var seen = {}; cols = [];
+                records.forEach(function (r) {
+                    r.fields.forEach(function (f) {
+                        if (!seen[f.key]) { seen[f.key] = true; cols.push({ key: f.key, label: f.label, type: f.type }); }
+                    });
+                });
+            }
+            // include any keys present in data but missing from format meta (appended)
+            var colKeys = {}; cols.forEach(function (c) { colKeys[c.key] = true; });
+            records.forEach(function (r) {
+                r.fields.forEach(function (f) {
+                    if (!colKeys[f.key]) { colKeys[f.key] = true; cols.push({ key: f.key, label: f.label, type: f.type }); }
+                });
+            });
+            return cols;
+        }
+
+        // =========================================================
+        // APP STATE
+        // =========================================================
+        var state = {
+            menuItems: [],
+            currentItem: null,
+            currentSlug: null,
+            selectedDept: null // null = semua; index into the last-rendered groups array
+        };
+        var dataViewState = null; // { records, fieldMeta, columns, visibleColumns, filters, search, sort, page, pageSize, showAllColumns }
+
+        // =========================================================
+        // DOM REFS
+        // =========================================================
+        var $ = function (id) { return document.getElementById(id); };
+        var elPageLoading = $('page-loading');
+        var elNavTitle = $('nav-title');
+        var elNavSubtitle = $('nav-subtitle');
+        var elBtnBack = $('btn-back');
+        var elBtnRefresh = $('btn-refresh');
+
+        var elViewMenu = $('view-menu');
+        var elViewData = $('view-data');
+
+        var elMenuError = $('menu-error');
+        var elMenuErrorText = $('menu-error-text');
+        var elBtnRetryMenu = $('btn-retry-menu');
+        var elMenuCountText = $('menu-count-text');
+        var elMenuSearch = $('menu-search');
+        var elMenuSkeleton = $('menu-skeleton');
+        var elMenuGroups = $('menu-groups');
+        var elMenuEmpty = $('menu-empty');
+        var elMenuStats = $('menu-stats');
+        var elRecentSection = $('recent-section');
+        var elRecentList = $('recent-list');
+        var elDeptChips = $('dept-chips');
+
+        var elDataBreadcrumb = $('data-breadcrumb');
+        var elDataTitle = $('data-title');
+        var elDataDesc = $('data-desc');
+        var elDataHakAkses = $('data-hak-akses');
+        var elBtnRefreshSlug = $('btn-refresh-slug');
+        var elBtnOpenForm = $('btn-open-form');
+        var elBtnExport = $('btn-export');
+        var elFormatWarning = $('format-warning');
+        var elDataStats = $('data-stats');
+        var elTrendChart = $('trend-chart');
+        var elDistPanel = $('dist-panel');
+        var elDistChart = $('dist-chart');
+        var elDistChartTitle = $('dist-chart-title');
+        var elDistChartSubtitle = $('dist-chart-subtitle');
+        var elDataError = $('data-error');
+        var elDataErrorText = $('data-error-text');
+        var elBtnRetryData = $('btn-retry-data');
+        var elDataLoading = $('data-loading');
+        var elDataContent = $('data-content');
+        var elDataSearch = $('data-search');
+        var elDataFilters = $('data-filters');
+        var elDataSortOrder = $('data-sort-order');
+        var elBtnToggleColumns = $('btn-toggle-columns');
+        var elToggleColumnsLabel = $('toggle-columns-label');
+        var elDataPagesize = $('data-pagesize');
+        var elDataSummaryText = $('data-summary-text');
+        var elDataTable = $('data-table');
+        var elTableEmpty = $('table-empty');
+        var elDataPager = $('data-pager');
+
+        var elDetailOverlay = $('detail-overlay');
+        var elDetailPanel = $('detail-panel');
+        var elDetailBody = $('detail-body');
+        var elDetailMeta = $('detail-meta');
+        var elBtnCloseDetail = $('btn-close-detail');
+
+        function refreshIcons() {
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        // =========================================================
+        // MENU VIEW
+        // =========================================================
+        function fetchMenu(opts) {
+            return cachedFetchJSON('mbg_dinamis_cache:menu', API_MENU, opts);
+        }
+
+        function groupMenuByParent(items) {
+            var order = [];
+            var groups = {};
+            items.forEach(function (item) {
+                var p = (item.detail && item.detail.parent_menu) || 'Lainnya';
+                if (!groups[p]) { groups[p] = []; order.push(p); }
+                groups[p].push(item);
+            });
+            return order.map(function (p) { return { name: p, items: groups[p] }; });
+        }
+
+        function renderMenuSkeleton() {
+            var html = '';
+            for (var i = 0; i < 8; i++) {
+                html += '<div class="skeleton h-28"></div>';
+            }
+            elMenuSkeleton.innerHTML = html;
+        }
+
+        function isWebview(item) {
+            var slug = (item.detail && item.detail.slug) || '';
+            return /^https?:\/\//i.test(slug);
+        }
+
+        function formUrl(slug) {
+            return FORM_INPUT_BASE + encodeURIComponent(slug);
+        }
+
+        function renderMenuIcon(item) {
+            var ikon = (item.detail && item.detail.ikon) || '';
+            var bg = (item.detail && item.detail.warna_background) || '#0f172a';
+            var fg = (item.detail && item.detail.warna_teks) || '#ffffff';
+            var iconHtml = /^fa\b/i.test(ikon)
+                ? '<i class="' + escHtml(ikon) + '"></i>'
+                : '<i data-lucide="layout-grid" class="w-4 h-4"></i>';
+            return '<div class="w-11 h-11 rounded-xl flex items-center justify-center text-lg shrink-0" style="background:' + escHtml(bg) + ';color:' + escHtml(fg) + '">' + iconHtml + '</div>';
+        }
+
+        function hakAksesChips(hakAkses, extraClass) {
+            if (!hakAkses) return '';
+            var parts = String(hakAkses).split(';').map(function (s) { return s.trim(); }).filter(Boolean);
+            return parts.map(function (p) {
+                return '<span class="badge bg-slate-100 text-slate-600 border border-slate-200 ' + (extraClass || '') + '">' + escHtml(p) + '</span>';
+            }).join('');
+        }
+
+        function menuCardHtml(item, delayIndex) {
+            var d = item.detail || {};
+            var webview = isWebview(item);
+            var bg = d.warna_background || '#0f172a';
+            var topRightHtml = webview
+                ? '<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0"><i data-lucide="external-link" class="w-3 h-3"></i> Tautan</span>'
+                : '<a href="' + escHtml(formUrl(d.slug)) + '" target="_blank" rel="noopener" data-form-link title="Buka formulir input untuk ' + escHtml(d.menu) + '" ' +
+                    'class="shrink-0 w-7 h-7 rounded-lg border border-slate-200 text-slate-400 hover:text-accent hover:border-accent/40 hover:bg-accent/5 flex items-center justify-center transition">' +
+                    '<i data-lucide="square-pen" class="w-3.5 h-3.5"></i></a>';
+            var delayStyle = typeof delayIndex === 'number' ? ' style="animation-delay:' + ((delayIndex % 8) * 40) + 'ms"' : '';
+            return (
+                '<div role="button" tabindex="0" data-menu-id="' + item.id + '" class="menu-card surface animate-slide-up text-left w-full p-5 flex flex-col gap-3.5 h-full cursor-pointer"' + delayStyle + '>' +
+                    '<div class="menu-card-wash" style="background:radial-gradient(circle at top right, ' + escHtml(bg) + ', transparent 70%)"></div>' +
+                    '<div class="relative flex items-start justify-between gap-2">' +
+                        renderMenuIcon(item) +
+                        topRightHtml +
+                    '</div>' +
+                    '<div class="relative min-w-0">' +
+                        '<h3 class="font-semibold text-sm leading-snug truncate" title="' + escHtml(d.menu) + '">' + escHtml(d.menu) + '</h3>' +
+                        '<p class="text-xs text-secondary mt-1.5 line-clamp-2">' + escHtml(d.deskripsi || '') + '</p>' +
+                    '</div>' +
+                '</div>'
+            );
+        }
+
+        function recentCardHtml(item) {
+            var d = item.detail || {};
+            var bg = d.warna_background || '#0f172a';
+            var fg = d.warna_teks || '#ffffff';
+            var iconHtml = /^fa\b/i.test(d.ikon || '')
+                ? '<i class="' + escHtml(d.ikon) + '"></i>'
+                : '<i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>';
+            return (
+                '<div role="button" tabindex="0" data-menu-id="' + item.id + '" class="menu-card surface text-left shrink-0 w-52 p-3.5 flex items-center gap-3 cursor-pointer">' +
+                    '<div class="w-9 h-9 rounded-lg flex items-center justify-center text-sm shrink-0" style="background:' + escHtml(bg) + ';color:' + escHtml(fg) + '">' + iconHtml + '</div>' +
+                    '<div class="min-w-0">' +
+                        '<h4 class="font-semibold text-xs leading-snug truncate">' + escHtml(d.menu) + '</h4>' +
+                        '<p class="text-[11px] text-secondary truncate mt-0.5">' + escHtml(d.parent_menu || '') + '</p>' +
+                    '</div>' +
+                '</div>'
+            );
+        }
+
+        function renderMenuGrid(groups) {
+            var html = '';
+            var cardIndex = 0;
+            groups.forEach(function (g, gi) {
+                html += '<div class="menu-group" id="group-' + gi + '" data-group="' + escHtml(g.name) + '">' +
+                    '<div class="flex items-center gap-2 mb-4">' +
+                        '<h3 class="text-sm font-semibold text-secondary uppercase tracking-wide">' + escHtml(g.name) + '</h3>' +
+                        '<span class="badge bg-accent/10 text-accent">' + g.items.length + '</span>' +
+                    '</div>' +
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">' +
+                        g.items.map(function (item) { return menuCardHtml(item, cardIndex++); }).join('') +
+                    '</div>' +
+                '</div>';
+            });
+            elMenuGroups.innerHTML = html;
+            refreshIcons();
+        }
+
+        function renderMenuStats(items, groups) {
+            var total = items.length;
+            var webviewCount = items.filter(isWebview).length;
+            var subMenuCount = total - webviewCount;
+            var stats = [
+                { icon: 'layout-grid', value: fmtN(total), label: 'Total Menu' },
+                { icon: 'building-2', value: fmtN(groups.length), label: 'Instansi/Bidang' },
+                { icon: 'table', value: fmtN(subMenuCount), label: 'Data Sub Menu' },
+                { icon: 'external-link', value: fmtN(webviewCount), label: 'Tautan Eksternal' }
+            ];
+            elMenuStats.innerHTML = stats.map(function (s, i) {
+                return (i > 0 ? '<div class="w-px h-8 bg-slate-200 hidden sm:block"></div>' : '') +
+                    '<div class="flex items-center gap-2.5">' +
+                        '<span class="w-8 h-8 rounded-lg bg-accent/10 text-accent flex items-center justify-center shrink-0"><i data-lucide="' + s.icon + '" class="w-4 h-4"></i></span>' +
+                        '<div><p class="text-lg font-bold text-primary leading-none tabular-nums">' + s.value + '</p><p class="text-[11px] text-secondary mt-1">' + s.label + '</p></div>' +
+                    '</div>';
+            }).join('');
+            elMenuStats.classList.remove('hidden');
+            refreshIcons();
+        }
+
+        var DEPT_CHIP_INACTIVE = ['bg-white', 'border-slate-200', 'text-secondary'];
+        var DEPT_CHIP_ACTIVE = ['bg-accent', 'border-accent', 'text-white'];
+
+        function deptChipHtml(idxAttr, label, count, active) {
+            var stateClasses = (active ? DEPT_CHIP_ACTIVE : DEPT_CHIP_INACTIVE).join(' ');
+            return '<button type="button" data-chip-idx="' + idxAttr + '" class="dept-chip ' + stateClasses + ' shrink-0 px-3.5 py-2 rounded-xl border hover:border-accent/40 hover:bg-accent/5 hover:text-accent text-xs font-semibold flex items-center gap-1.5">' +
+                escHtml(label) + (count !== null ? '<span class="text-[10px] opacity-70">' + count + '</span>' : '') +
+            '</button>';
+        }
+
+        function renderDeptChips(groups) {
+            var totalCount = groups.reduce(function (sum, g) { return sum + g.items.length; }, 0);
+            var html = deptChipHtml('all', 'Semua', totalCount, state.selectedDept === null);
+            html += groups.map(function (g, i) {
+                return deptChipHtml(i, g.name, g.items.length, state.selectedDept === i);
+            }).join('');
+            elDeptChips.innerHTML = html;
+            elDeptChips.classList.toggle('hidden', groups.length === 0);
+        }
+
+        function setChipActive(chipEl, active) {
+            chipEl.classList.remove.apply(chipEl.classList, active ? DEPT_CHIP_INACTIVE : DEPT_CHIP_ACTIVE);
+            chipEl.classList.add.apply(chipEl.classList, active ? DEPT_CHIP_ACTIVE : DEPT_CHIP_INACTIVE);
+        }
+
+        elDeptChips.addEventListener('click', function (e) {
+            var chip = e.target.closest('.dept-chip');
+            if (!chip) return;
+            var idxAttr = chip.getAttribute('data-chip-idx');
+            var newSelected = idxAttr === 'all' ? null : Number(idxAttr);
+            // klik chip yang sudah aktif -> kembali ke "Semua" (toggle, tidak buntu)
+            state.selectedDept = state.selectedDept === newSelected ? null : newSelected;
+            Array.prototype.forEach.call(elDeptChips.children, function (c) {
+                var cIdx = c.getAttribute('data-chip-idx');
+                var cSelected = cIdx === 'all' ? null : Number(cIdx);
+                setChipActive(c, cSelected === state.selectedDept);
+            });
+            applyMenuVisibility();
+        });
+
+        // ---------------- Terakhir Dibuka (localStorage) ----------------
+        var RECENT_KEY = 'mbg_dinamis_recent_ids';
+        var RECENT_MAX = 6;
+        function recordRecent(itemId) {
+            try {
+                var ids = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+                ids = ids.filter(function (id) { return id !== itemId; });
+                ids.unshift(itemId);
+                localStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(0, RECENT_MAX)));
+            } catch (e) { /* localStorage tidak tersedia - abaikan */ }
+        }
+        function getRecentItems() {
+            try {
+                var ids = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+                return ids.map(function (id) { return state.menuItems.find(function (m) { return m.id === id; }); }).filter(Boolean);
+            } catch (e) { return []; }
+        }
+        function renderRecentSection() {
+            var items = getRecentItems();
+            if (!items.length) { elRecentSection.classList.add('hidden'); return; }
+            elRecentList.innerHTML = items.map(recentCardHtml).join('');
+            elRecentSection.classList.remove('hidden');
+            refreshIcons();
+        }
+        elRecentList.addEventListener('click', function (e) {
+            var card = e.target.closest('.menu-card');
+            if (!card) return;
+            var id = Number(card.getAttribute('data-menu-id'));
+            var item = state.menuItems.find(function (m) { return m.id === id; });
+            if (item) handleMenuItemClick(item);
+        });
+
+        function applyMenuVisibility() {
+            var q = (elMenuSearch.value || '').trim().toLowerCase();
+            var groupEls = elMenuGroups.querySelectorAll('.menu-group');
+            var anyVisible = false;
+            groupEls.forEach(function (groupEl, gi) {
+                var deptMatch = state.selectedDept === null || state.selectedDept === gi;
+                var cards = groupEl.querySelectorAll('.menu-card');
+                var groupHasMatch = false;
+                cards.forEach(function (card) {
+                    var id = Number(card.getAttribute('data-menu-id'));
+                    var item = state.menuItems.find(function (m) { return m.id === id; });
+                    var d = item ? item.detail : {};
+                    var haystack = ((d.menu || '') + ' ' + (d.deskripsi || '')).toLowerCase();
+                    var match = deptMatch && (!q || haystack.indexOf(q) !== -1);
+                    card.parentElement.classList.toggle('hidden', !match);
+                    if (match) groupHasMatch = true;
+                });
+                groupEl.classList.toggle('hidden', !groupHasMatch);
+                if (groupHasMatch) anyVisible = true;
+            });
+            elMenuEmpty.classList.toggle('hidden', anyVisible || !q);
+        }
+
+        function renderMenuError(err) {
+            elMenuErrorText.textContent = 'Gagal memuat menu: ' + (err && err.message ? err.message : 'kesalahan tidak diketahui') + '.';
+            elMenuError.classList.remove('hidden');
+            elMenuSkeleton.classList.add('hidden');
+        }
+
+        function loadMenu(opts) {
+            state.selectedDept = null;
+            elMenuError.classList.add('hidden');
+            elMenuSkeleton.classList.remove('hidden');
+            elMenuGroups.innerHTML = '';
+            renderMenuSkeleton();
+            return fetchMenu(opts).then(function (resp) {
+                state.menuItems = (resp && resp.data) || [];
+                elMenuCountText.textContent = state.menuItems.length + ' menu tersedia dari aplikasi Satgas MBG.';
+                elMenuSkeleton.classList.add('hidden');
+                var groups = groupMenuByParent(state.menuItems);
+                renderMenuStats(state.menuItems, groups);
+                renderRecentSection();
+                renderDeptChips(groups);
+                renderMenuGrid(groups);
+            }).catch(function (err) {
+                renderMenuError(err);
+            });
+        }
+
+        function handleMenuItemClick(item) {
+            recordRecent(item.id);
+            renderRecentSection();
+            var slug = (item.detail && item.detail.slug) || '';
+            if (isWebview(item)) {
+                window.open(slug, '_blank', 'noopener');
+                return;
+            }
+            openDataView(item);
+        }
+
+        elMenuGroups.addEventListener('click', function (e) {
+            if (e.target.closest('[data-form-link]')) return; // biarkan link formulir bekerja apa adanya
+            var btn = e.target.closest('.menu-card');
+            if (!btn) return;
+            var id = Number(btn.getAttribute('data-menu-id'));
+            var item = state.menuItems.find(function (m) { return m.id === id; });
+            if (item) handleMenuItemClick(item);
+        });
+
+        elMenuGroups.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            if (e.target.closest('[data-form-link]')) return;
+            var btn = e.target.closest('.menu-card');
+            if (!btn) return;
+            e.preventDefault();
+            var id = Number(btn.getAttribute('data-menu-id'));
+            var item = state.menuItems.find(function (m) { return m.id === id; });
+            if (item) handleMenuItemClick(item);
+        });
+
+        elMenuSearch.addEventListener('input', debounce(function () {
+            applyMenuVisibility();
+        }, 150));
+
+        elBtnRetryMenu.addEventListener('click', function () { loadMenu({ forceRefresh: true }); });
+
+        // =========================================================
+        // DATA VIEW
+        // =========================================================
+        function fetchSlugData(slug, opts) {
+            return cachedFetchJSON('mbg_dinamis_cache:data:' + slug, API_DATA_BASE + encodeURIComponent(slug), opts);
+        }
+        function fetchSlugFormat(slug, opts) {
+            return cachedFetchJSON('mbg_dinamis_cache:format:' + slug, API_FORMAT_BASE + encodeURIComponent(slug), opts);
+        }
+
+        function openDataView(menuItem) {
+            state.currentItem = menuItem;
+            state.currentSlug = menuItem.detail.slug;
+
+            elViewMenu.classList.add('hidden');
+            elViewData.classList.remove('hidden');
+            elBtnBack.classList.remove('hidden');
+
+            var d = menuItem.detail;
+            elNavTitle.textContent = d.menu;
+            elNavSubtitle.textContent = d.parent_menu || '';
+            elDataBreadcrumb.textContent = d.parent_menu || '';
+            elDataTitle.textContent = d.menu;
+            elDataDesc.textContent = d.deskripsi || '';
+            elDataHakAkses.innerHTML = hakAksesChips(d.hak_akses);
+
+            elDataContent.classList.add('hidden');
+            elDataError.classList.add('hidden');
+            elFormatWarning.classList.add('hidden');
+            elDataLoading.classList.remove('hidden');
+            refreshIcons();
+
+            loadSlugData({ forceRefresh: false });
+        }
+
+        function closeDataView() {
+            elViewData.classList.add('hidden');
+            elViewMenu.classList.remove('hidden');
+            elBtnBack.classList.add('hidden');
+            elNavTitle.textContent = 'Dashboard Dinamis Satgas MBG';
+            elNavSubtitle.textContent = 'Kabupaten Bandung';
+            state.currentItem = null;
+            state.currentSlug = null;
+            dataViewState = null;
+        }
+
+        function loadSlugData(opts) {
+            var slug = state.currentSlug;
+            elDataError.classList.add('hidden');
+            elDataLoading.classList.remove('hidden');
+            elDataContent.classList.add('hidden');
+
+            var dataPromise = fetchSlugData(slug, opts);
+            var formatPromise = fetchSlugFormat(slug, opts).catch(function () { return null; });
+
+            return Promise.all([dataPromise, formatPromise])
+                .then(function (results) {
+                    var dataResp = results[0];
+                    var formatResp = results[1];
+                    var fieldMeta = formatResp ? buildFieldMeta(formatResp) : {};
+                    elFormatWarning.classList.toggle('hidden', !!formatResp);
+
+                    var rawRecords = (dataResp && dataResp.data) || [];
+                    var records = rawRecords.map(function (r) { return normalizeGeneric(r, fieldMeta); });
+                    var columns = resolveColumns(records, fieldMeta);
+
+                    dataViewState = {
+                        records: records,
+                        fieldMeta: fieldMeta,
+                        columns: columns,
+                        filters: {},
+                        search: '',
+                        sort: { key: null, dir: 1 },
+                        page: 1,
+                        pageSize: Number(elDataPagesize.value) || 25,
+                        showAllColumns: false
+                    };
+
+                    elDataLoading.classList.add('hidden');
+                    elDataContent.classList.remove('hidden');
+
+                    elDataSearch.value = '';
+                    elDataSortOrder.value = '';
+                    renderToolbarFilters();
+                    renderDataView();
+                })
+                .catch(function (err) {
+                    elDataLoading.classList.add('hidden');
+                    elDataErrorText.textContent = 'Gagal memuat data untuk "' + slug + '": ' + (err && err.message ? err.message : 'kesalahan tidak diketahui') + '.';
+                    elDataError.classList.remove('hidden');
+                });
+        }
+
+        function visibleColumns() {
+            if (!dataViewState) return [];
+            if (dataViewState.showAllColumns) return dataViewState.columns;
+            return dataViewState.columns.slice(0, DEFAULT_VISIBLE_COLS);
+        }
+
+        function buildFilterableFields() {
+            var cols = dataViewState.columns;
+            var filterable = [];
+            cols.forEach(function (col) {
+                if (col.type !== 'dropdown') return;
+                var values = {};
+                dataViewState.records.forEach(function (r) {
+                    var f = r.fields.find(function (x) { return x.key === col.key; });
+                    if (f && f.rawValue !== null && f.rawValue !== undefined && f.rawValue !== '') values[f.rawValue] = true;
+                });
+                var distinct = Object.keys(values);
+                if (distinct.length > 0 && distinct.length <= FILTER_DISTINCT_MAX) {
+                    filterable.push({ key: col.key, label: col.label, values: distinct.sort() });
+                }
+            });
+            return filterable;
+        }
+
+        function renderToolbarFilters() {
+            var filterable = buildFilterableFields();
+            dataViewState.filterableFields = filterable;
+            elDataFilters.innerHTML = filterable.map(function (f) {
+                var opts = '<option value="">' + escHtml(f.label) + ' (semua)</option>' +
+                    f.values.map(function (v) { return '<option value="' + escHtml(v) + '">' + escHtml(v) + '</option>'; }).join('');
+                return '<select data-filter-key="' + escHtml(f.key) + '" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold max-w-[180px]">' + opts + '</select>';
+            }).join('');
+
+            elToggleColumnsLabel.textContent = dataViewState.columns.length > DEFAULT_VISIBLE_COLS ? 'Semua Kolom (' + dataViewState.columns.length + ')' : 'Kolom';
+            elBtnToggleColumns.classList.toggle('hidden', dataViewState.columns.length <= DEFAULT_VISIBLE_COLS);
+        }
+
+        elDataFilters.addEventListener('change', function (e) {
+            var sel = e.target.closest('select[data-filter-key]');
+            if (!sel) return;
+            var key = sel.getAttribute('data-filter-key');
+            if (sel.value) dataViewState.filters[key] = sel.value;
+            else delete dataViewState.filters[key];
+            dataViewState.page = 1;
+            renderDataView();
+        });
+
+        elBtnToggleColumns.addEventListener('click', function () {
+            dataViewState.showAllColumns = !dataViewState.showAllColumns;
+            elToggleColumnsLabel.textContent = dataViewState.showAllColumns
+                ? 'Kolom Utama'
+                : 'Semua Kolom (' + dataViewState.columns.length + ')';
+            renderDataView();
+        });
+
+        elDataSearch.addEventListener('input', debounce(function () {
+            dataViewState.search = elDataSearch.value.trim().toLowerCase();
+            dataViewState.page = 1;
+            renderDataView();
+        }, 200));
+
+        elDataPagesize.addEventListener('change', function () {
+            if (!dataViewState) return;
+            dataViewState.pageSize = Number(elDataPagesize.value) || 25;
+            dataViewState.page = 1;
+            renderDataView();
+        });
+
+        elDataSortOrder.addEventListener('change', function () {
+            if (!dataViewState) return;
+            var val = elDataSortOrder.value;
+            dataViewState.sort = val ? { key: '__updatedAt', dir: val === 'updated_desc' ? -1 : 1 } : { key: null, dir: 1 };
+            dataViewState.page = 1;
+            renderDataView();
+        });
+
+        function applyFiltersSort() {
+            var s = dataViewState;
+            var rows = s.records;
+
+            // filters
+            Object.keys(s.filters).forEach(function (key) {
+                var val = s.filters[key];
+                rows = rows.filter(function (r) {
+                    var f = r.fields.find(function (x) { return x.key === key; });
+                    return f && String(f.rawValue) === val;
+                });
+            });
+
+            // search
+            if (s.search) {
+                rows = rows.filter(function (r) {
+                    return r.fields.some(function (f) {
+                        return f.rawValue !== null && f.rawValue !== undefined &&
+                            String(f.rawValue).toLowerCase().indexOf(s.search) !== -1;
+                    });
+                });
+            }
+
+            // sort
+            if (s.sort.key === '__updatedAt') {
+                var dirU = s.sort.dir;
+                rows = rows.slice().sort(function (a, b) {
+                    var va = a.updatedAt || a.createdAt || '';
+                    var vb = b.updatedAt || b.createdAt || '';
+                    return String(va).localeCompare(String(vb)) * dirU;
+                });
+            } else if (s.sort.key) {
+                var key = s.sort.key, dir = s.sort.dir;
+                rows = rows.slice().sort(function (a, b) {
+                    var fa = a.fields.find(function (x) { return x.key === key; });
+                    var fb = b.fields.find(function (x) { return x.key === key; });
+                    var va = fa ? fa.rawValue : '';
+                    var vb = fb ? fb.rawValue : '';
+                    var na = Number(va), nb = Number(vb);
+                    var cmp;
+                    if (!isNaN(na) && !isNaN(nb) && va !== '' && vb !== '') cmp = na - nb;
+                    else cmp = String(va).localeCompare(String(vb), 'id');
+                    return cmp * dir;
+                });
+            }
+
+            return rows;
+        }
+
+        function sortBtnHtml(col) {
+            var s = dataViewState.sort;
+            var active = s.key === col.key;
+            var icon = active ? (s.dir === 1 ? 'arrow-up' : 'arrow-down') : 'arrow-up-down';
+            return '<button type="button" data-sort-key="' + escHtml(col.key) + '" class="th-sort-btn inline-flex items-center gap-1 font-semibold text-xs uppercase tracking-wide ' + (active ? 'text-accent' : 'text-secondary') + '">' +
+                escHtml(col.label) + '<i data-lucide="' + icon + '" class="w-3 h-3"></i></button>';
+        }
+
+        function renderDataTable(rows, columns) {
+            var thead = elDataTable.querySelector('thead');
+            var tbody = elDataTable.querySelector('tbody');
+
+            thead.innerHTML = '<tr class="border-b border-slate-200">' +
+                '<th class="px-4 py-3 text-left w-10"></th>' +
+                columns.map(function (c) { return '<th class="px-4 py-3 text-left whitespace-nowrap">' + sortBtnHtml(c) + '</th>'; }).join('') +
+            '</tr>';
+
+            if (!rows.length) {
+                tbody.innerHTML = '';
+                elTableEmpty.classList.remove('hidden');
+            } else {
+                elTableEmpty.classList.add('hidden');
+                tbody.innerHTML = rows.map(function (r, i) {
+                    var cells = columns.map(function (c) {
+                        var f = r.fields.find(function (x) { return x.key === c.key; });
+                        return '<td class="px-4 py-3 cell-clip">' + (f ? f.formatted : '<span class="text-slate-300">&mdash;</span>') + '</td>';
+                    }).join('');
+                    return '<tr class="border-b border-slate-100 cursor-pointer" data-row-index="' + r.__rowIndex + '">' +
+                        '<td class="px-4 py-3 text-slate-300"><i data-lucide="chevron-right" class="w-4 h-4"></i></td>' +
+                        cells +
+                    '</tr>';
+                }).join('');
+            }
+            refreshIcons();
+        }
+
+        function renderPager(totalRows) {
+            var s = dataViewState;
+            var pageCount = Math.max(1, Math.ceil(totalRows / s.pageSize));
+            if (s.page > pageCount) s.page = pageCount;
+            elDataPager.innerHTML =
+                '<p class="text-xs text-secondary">Halaman ' + s.page + ' dari ' + pageCount + '</p>' +
+                '<div class="flex items-center gap-2">' +
+                    '<button id="pg-prev" ' + (s.page <= 1 ? 'disabled' : '') + ' class="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold disabled:opacity-40 hover:bg-slate-50">Sebelumnya</button>' +
+                    '<button id="pg-next" ' + (s.page >= pageCount ? 'disabled' : '') + ' class="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold disabled:opacity-40 hover:bg-slate-50">Berikutnya</button>' +
+                '</div>';
+            var prevBtn = $('pg-prev'), nextBtn = $('pg-next');
+            if (prevBtn) prevBtn.addEventListener('click', function () { s.page--; renderDataView(); });
+            if (nextBtn) nextBtn.addEventListener('click', function () { s.page++; renderDataView(); });
+        }
+
+        // ---------------- Stats & mini-charts ----------------
+        var MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        var MONTHS_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+        function monthLabel(ym, months) {
+            var parts = ym.split('-');
+            var mi = parseInt(parts[1], 10) - 1;
+            return (months[mi] || ym) + (months === MONTHS_SHORT ? " '" + parts[0].slice(2) : ' ' + parts[0]);
+        }
+
+        function computeMonthlyTrend(rows) {
+            var buckets = {};
+            rows.forEach(function (r) {
+                var raw = r.createdAt;
+                var ym = raw ? String(raw).slice(0, 7) : '';
+                if (!/^\d{4}-\d{2}$/.test(ym)) return;
+                buckets[ym] = (buckets[ym] || 0) + 1;
+            });
+            var keys = Object.keys(buckets).sort();
+            if (keys.length > 12) keys = keys.slice(keys.length - 12);
+            return keys.map(function (k) { return { month: k, count: buckets[k] }; });
+        }
+
+        function renderStatTiles(allCount, filteredRows) {
+            var latest = null;
+            filteredRows.forEach(function (r) {
+                var t = r.updatedAt || r.createdAt;
+                if (t && (!latest || String(t) > latest)) latest = String(t);
+            });
+            var tiles = [
+                { icon: 'database', label: 'Total Data', value: fmtN(allCount) },
+                { icon: 'filter', label: 'Ditampilkan (Terfilter)', value: fmtN(filteredRows.length) },
+                { icon: 'clock', label: 'Pembaruan Terbaru', value: latest ? formatDateId(latest) : '—' }
+            ];
+            elDataStats.innerHTML = tiles.map(function (t) {
+                return '<div class="surface p-5">' +
+                    '<div class="flex items-center gap-2 text-secondary text-xs font-medium mb-2.5">' +
+                        '<i data-lucide="' + t.icon + '" class="w-3.5 h-3.5"></i> ' + escHtml(t.label) +
+                    '</div>' +
+                    '<p class="text-2xl font-semibold text-primary">' + t.value + '</p>' +
+                '</div>';
+            }).join('');
+            refreshIcons();
+        }
+
+        function renderTrendChart(rows) {
+            var buckets = computeMonthlyTrend(rows);
+            if (!buckets.length) {
+                elTrendChart.innerHTML = '<p class="text-sm text-slate-400 py-10 text-center">Belum ada data bertanggal untuk ditampilkan.</p>';
+                return;
+            }
+            var W = 600, H = 180;
+            var padL = 24, padR = 24, padTop = 32, padBottom = 28;
+            var plotW = W - padL - padR, plotH = H - padTop - padBottom;
+            var n = buckets.length;
+            var max = Math.max.apply(null, buckets.map(function (b) { return b.count; }));
+            var baselineY = padTop + plotH;
+
+            function xAt(i) { return n === 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW; }
+            function yAt(count) { return max > 0 ? padTop + (1 - count / max) * plotH : baselineY; }
+
+            var pts = buckets.map(function (b, i) { return { x: xAt(i), y: yAt(b.count), b: b }; });
+            var linePath = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
+            var areaPath = linePath + ' L' + pts[n - 1].x.toFixed(1) + ',' + baselineY + ' L' + pts[0].x.toFixed(1) + ',' + baselineY + ' Z';
+
+            var lastIdx = n - 1;
+            var dots = pts.map(function (p, i) {
+                return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" class="fill-accent stroke-white" stroke-width="2">' +
+                    '<title>' + escHtml(monthLabel(p.b.month, MONTHS_FULL)) + ': ' + fmtN(p.b.count) + ' data</title>' +
+                '</circle>';
+            }).join('');
+            var monthLabels = pts.map(function (p, i) {
+                return '<text x="' + p.x.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" class="fill-secondary">' + escHtml(monthLabel(p.b.month, MONTHS_SHORT)) + '</text>';
+            }).join('');
+            var lastLabel = '<text x="' + pts[lastIdx].x.toFixed(1) + '" y="' + Math.max(padTop - 14, 12) + '" text-anchor="middle" font-size="11" font-weight="700" class="fill-primary">' + fmtN(pts[lastIdx].b.count) + '</text>';
+
+            elTrendChart.innerHTML =
+                '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;aspect-ratio:' + W + '/' + H + '">' +
+                    '<line x1="' + padL + '" y1="' + baselineY + '" x2="' + (W - padR) + '" y2="' + baselineY + '" stroke="#e2e8f0" stroke-width="1"></line>' +
+                    '<path d="' + areaPath + '" class="fill-accent" fill-opacity="0.1" stroke="none"></path>' +
+                    '<path d="' + linePath + '" class="stroke-accent" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>' +
+                    dots +
+                    lastLabel +
+                    monthLabels +
+                '</svg>';
+        }
+
+        function renderDistribution(rows, filterableFields) {
+            var field = (filterableFields || []).find(function (f) { return f.key === 'kecamatan'; }) || (filterableFields || [])[0] || null;
+            if (!field) {
+                elDistPanel.classList.add('hidden');
+                return;
+            }
+            elDistPanel.classList.remove('hidden');
+            elDistChartTitle.textContent = 'Distribusi ' + field.label;
+
+            var counts = {};
+            rows.forEach(function (r) {
+                var f = r.fields.find(function (x) { return x.key === field.key; });
+                var v = f ? f.rawValue : null;
+                if (v === null || v === undefined || v === '') return;
+                counts[v] = (counts[v] || 0) + 1;
+            });
+            var entries = Object.keys(counts).map(function (k) { return { label: k, count: counts[k] }; })
+                .sort(function (a, b) { return b.count - a.count; });
+
+            elDistChartSubtitle.textContent = fmtN(entries.length) + ' kategori berbeda dari ' + fmtN(rows.length) + ' data ditampilkan';
+
+            if (!entries.length) {
+                elDistChart.innerHTML = '<p class="text-sm text-slate-400 py-10 text-center">Tidak ada data untuk ditampilkan.</p>';
+                return;
+            }
+
+            var top = entries.slice(0, 7);
+            var rest = entries.slice(7);
+            if (rest.length) {
+                var restTotal = rest.reduce(function (sum, e) { return sum + e.count; }, 0);
+                top.push({ label: 'Lainnya (' + rest.length + ' kategori)', count: restTotal });
+            }
+            var max = top[0].count;
+            elDistChart.innerHTML = top.map(function (e) {
+                var pct = max > 0 ? Math.max((e.count / max) * 100, 3) : 3;
+                return '<div class="flex items-center gap-3" title="' + escHtml(e.label) + ': ' + fmtN(e.count) + ' data">' +
+                    '<span class="w-28 shrink-0 text-xs text-secondary truncate">' + escHtml(e.label) + '</span>' +
+                    '<div class="flex-1 bg-slate-100 rounded-full h-2.5 overflow-hidden">' +
+                        '<div class="bg-accent h-full rounded-full transition-all" style="width:' + pct + '%"></div>' +
+                    '</div>' +
+                    '<span class="w-10 shrink-0 text-right text-xs font-semibold text-primary tabular-nums">' + fmtN(e.count) + '</span>' +
+                '</div>';
+            }).join('');
+        }
+
+        function renderDataView() {
+            var s = dataViewState;
+            var filtered = applyFiltersSort();
+            filtered.forEach(function (r, i) { r.__rowIndex = i; });
+            window.__mbgFilteredRows = filtered; // for detail-drawer lookup + export
+
+            var total = filtered.length;
+            var pageCount = Math.max(1, Math.ceil(total / s.pageSize));
+            if (s.page > pageCount) s.page = pageCount;
+            var start = (s.page - 1) * s.pageSize;
+            var pageRows = filtered.slice(start, start + s.pageSize);
+
+            var cols = visibleColumns();
+            renderDataTable(pageRows, cols);
+            renderPager(total);
+            renderStatTiles(s.records.length, filtered);
+            renderTrendChart(filtered);
+            renderDistribution(filtered, s.filterableFields);
+
+            elDataSummaryText.textContent =
+                'Menampilkan ' + (total === 0 ? 0 : (start + 1)) + '–' + Math.min(start + s.pageSize, total) +
+                ' dari ' + fmtN(total) + ' data (total keseluruhan ' + fmtN(s.records.length) + ').';
+        }
+
+        elDataTable.addEventListener('click', function (e) {
+            var sortBtn = e.target.closest('.th-sort-btn');
+            if (sortBtn) {
+                var key = sortBtn.getAttribute('data-sort-key');
+                var s = dataViewState.sort;
+                if (s.key === key) s.dir = -s.dir;
+                else { s.key = key; s.dir = 1; }
+                elDataSortOrder.value = '';
+                renderDataView();
+                return;
+            }
+            var row = e.target.closest('tr[data-row-index]');
+            if (row) {
+                var idx = Number(row.getAttribute('data-row-index'));
+                var record = (window.__mbgFilteredRows || [])[idx];
+                if (record) openDetailDrawer(record);
+            }
+        });
+
+        // ---------------- Detail drawer ----------------
+        function renderDetailRow(field) {
+            return '<div class="dr-row"><span class="dr-k">' + escHtml(field.label) + '</span>' +
+                '<span class="dr-v">' + field.formatted + '</span></div>';
+        }
+
+        function openDetailDrawer(record) {
+            elDetailBody.innerHTML = record.fields.map(renderDetailRow).join('');
+            var metaParts = [];
+            if (record.createdBy) metaParts.push('Dibuat oleh ' + escHtml(record.createdBy));
+            if (record.createdAt) metaParts.push(escHtml(record.createdAt));
+            if (record.updatedAt && record.updatedAt !== record.createdAt) metaParts.push('Diperbarui ' + escHtml(record.updatedAt));
+            elDetailMeta.innerHTML = metaParts.join(' &middot; ');
+            elDetailOverlay.classList.add('open');
+            refreshIcons();
+        }
+        function closeDetailDrawer() {
+            elDetailOverlay.classList.remove('open');
+        }
+        elBtnCloseDetail.addEventListener('click', closeDetailDrawer);
+        elDetailOverlay.addEventListener('click', function (e) {
+            if (e.target === elDetailOverlay) closeDetailDrawer();
+        });
+
+        // ---------------- Export ----------------
+        function exportToExcel() {
+            if (!dataViewState) return;
+            var rows = applyFiltersSort();
+            var cols = dataViewState.columns;
+            var head = cols.map(function (c) { return c.label; });
+            var aoa = [head];
+            rows.forEach(function (r) {
+                aoa.push(cols.map(function (c) {
+                    var f = r.fields.find(function (x) { return x.key === c.key; });
+                    return f ? rawValueForExport(f.rawValue) : '';
+                }));
+            });
+            var ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!cols'] = cols.map(function () { return { wch: 22 }; });
+            var wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Data');
+            var dateStr = new Date().toISOString().slice(0, 10);
+            var fname = 'Dinamis_' + state.currentSlug + '_' + dateStr + '.xlsx';
+            XLSX.writeFile(wb, fname);
+        }
+        elBtnExport.addEventListener('click', exportToExcel);
+
+        // ---------------- Nav wiring ----------------
+        elBtnBack.addEventListener('click', closeDataView);
+        elBtnRefreshSlug.addEventListener('click', function () { loadSlugData({ forceRefresh: true }); });
+        elBtnOpenForm.addEventListener('click', function () {
+            if (state.currentSlug) window.open(formUrl(state.currentSlug), '_blank', 'noopener');
+        });
+        elBtnRetryData.addEventListener('click', function () { loadSlugData({ forceRefresh: true }); });
+        elBtnRefresh.addEventListener('click', function () {
+            if (state.currentSlug) loadSlugData({ forceRefresh: true });
+            else loadMenu({ forceRefresh: true });
+        });
+
+        // =========================================================
+        // BOOTSTRAP
+        // =========================================================
+        function initApp() {
+            refreshIcons();
+            loadMenu({ forceRefresh: false }).finally(function () {
+                elPageLoading.classList.add('hidden');
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    })();
+    </script>
+</body>
+
+</html>

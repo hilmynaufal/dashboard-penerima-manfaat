@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard Monitoring Penerima Manfaat MBG oleh Sekolah (Tanpa Login) — Kabupaten Bandung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --green:#138a52; --green-d:#0b6b3a; --green-l:#e7f4ec;
+  --amber:#e0911f; --amber-l:#fcf2dd;
+  --blue:#2563c9; --blue-l:#e6eefb;
+  --violet:#7a52d6; --violet-l:#efe9fb;
+  --teal:#0e9c95; --teal-l:#ddf4f2;
+  --ink:#15211b; --ink-2:#46544c; --ink-3:#7c8a82;
+  --bg:#f4f7f5; --card:#ffffff; --line:#e6ece8; --line-2:#eef2ef;
+  --shadow:0 1px 2px rgba(16,40,28,.04), 0 8px 24px -12px rgba(16,40,28,.14);
+  --shadow-lg:0 24px 60px -20px rgba(16,40,28,.28);
+  --radius:16px;
+  --font:'Plus Jakarta Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+body{font-size:14px;line-height:1.45}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+select,input{font-family:inherit;color:inherit}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ---------- loading ---------- */
+.loading{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:var(--ink-3)}
+.spinner{width:42px;height:42px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--green);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;
+  gap:24px;padding:14px clamp(16px,4vw,40px)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.crest{width:44px;height:44px;flex:none;filter:drop-shadow(0 4px 8px rgba(11,107,58,.28))}
+.brand-kicker{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--green-d);margin-bottom:2px}
+.brand-txt h1{font-size:clamp(17px,2.4vw,22px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.brand-scope{display:inline-block;font-size:clamp(11px,1.2vw,13px);font-weight:700;letter-spacing:.01em;
+  background:var(--green-d);color:#fff;border-radius:5px;padding:1px 8px;margin-left:6px;vertical-align:middle;
+  position:relative;top:-2px}
+
+.src-badge{display:flex;align-items:center;gap:11px;padding:8px 10px 8px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.src-dot{width:9px;height:9px;border-radius:50%;flex:none;position:relative}
+.src-live .src-dot{background:var(--green)}
+.src-live .src-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--green);opacity:.5;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.7);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+.src-fallback .src-dot{background:var(--amber)}
+.src-text{display:flex;flex-direction:column;line-height:1.25}
+.src-text strong{font-size:12.5px;font-weight:700}
+.src-text span{font-size:11px;color:var(--ink-3);max-width:230px}
+.src-retry{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2);background:var(--bg);transition:.15s}
+.src-retry:hover{background:var(--green-l);color:var(--green-d)}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1320px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 60px;display:flex;flex-direction:column;gap:22px}
+
+/* ---------- metrics strip (editorial) ---------- */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.metric{padding:20px 22px 22px;border-left:1px solid var(--line-2);display:flex;flex-direction:column;
+  animation:rise .5s cubic-bezier(.4,0,.2,1) backwards;position:relative;overflow:hidden}
+.metric:first-child{border-left:none}
+.metric-bg-icon{position:absolute;right:-12px;bottom:-14px;opacity:.065;color:var(--ink-3);
+  pointer-events:none;transition:opacity .4s ease}
+.metric--green .metric-bg-icon{color:var(--green);opacity:.1}
+.metric--amber .metric-bg-icon{color:var(--amber);opacity:.1}
+.metric:hover .metric-bg-icon{opacity:.16}
+.metric--green{background:linear-gradient(145deg,#fff 52%,oklch(97% 0.018 150))}
+.metric--amber{background:linear-gradient(145deg,#fff 52%,oklch(97.5% 0.022 75))}
+.metric-top{display:flex;align-items:center;gap:8px;min-height:30px;color:var(--ink-3)}
+.metric-ic-wrap{width:28px;height:28px;border-radius:8px;background:var(--line-2);
+  display:grid;place-items:center;flex:none;stroke-width:1.6;transition:background .2s}
+.metric--green .metric-ic-wrap{background:var(--green-l);color:var(--green-d)}
+.metric--amber .metric-ic-wrap{background:var(--amber-l);color:var(--amber)}
+.metric-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.045em;line-height:1.3}
+.metric-num{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1;
+  font-variant-numeric:tabular-nums;color:var(--ink);margin-top:10px}
+.metric--green .metric-num{color:var(--green-d)}
+.metric--amber .metric-num{color:#9a6310}
+.metric-bar{display:flex;align-items:center;gap:9px;margin-top:14px}
+.metric-bar-track{flex:1;height:5px;border-radius:3px;background:var(--line-2);overflow:hidden}
+.metric-bar-fill{height:100%;background:var(--green);border-radius:3px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.metric-bar-pct{font-size:12px;font-weight:700;color:var(--green-d);font-variant-numeric:tabular-nums}
+.metric-foot{font-size:11.5px;color:var(--ink-2);line-height:1.4;margin-top:auto;padding-top:10px}
+.metric:nth-child(n+5){border-top:1px solid var(--line-2)}
+.metric:nth-child(5){border-left:none}
+@keyframes rise{from{transform:translateY(12px)}}
+.metric:nth-child(2){animation-delay:.05s}.metric:nth-child(3){animation-delay:.1s}
+.metric:nth-child(4){animation-delay:.15s}.metric:nth-child(5){animation-delay:.2s}
+
+/* ---------- panels ---------- */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 18px 0}
+.panel-head h3{font-size:14px;font-weight:700;letter-spacing:-.005em}
+.panel-head p{font-size:12px;color:var(--ink-3);margin-top:2px}
+.panel-body{padding:16px 18px 18px}
+
+/* unified charts board */
+.board{display:grid;grid-template-columns:1fr 1.4fr;background:var(--card);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.board-col{padding:18px 20px 20px;border-left:1px solid var(--line-2);display:flex;flex-direction:column}
+.board-col:first-child{border-left:none}
+
+/* kecamatan panel */
+.kec-grid .barlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 24px}
+.board-head h3{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.045em;color:var(--ink-2)}
+.board-head p{font-size:11.5px;color:var(--ink-3);margin-top:4px;line-height:1.4}
+.board-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:14px}
+
+/* donut */
+.donut-block{display:flex;align-items:center;gap:18px}
+.donut-wrap{position:relative;flex:none}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-center-val{font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--green-d)}
+.donut-center-sub{font-size:10.5px;color:var(--ink-3);font-weight:600}
+.legend{display:flex;flex-direction:column;gap:14px;flex:1}
+.leg-item{display:flex;align-items:center;gap:10px}
+.leg-dot{width:12px;height:12px;border-radius:4px;flex:none}
+.leg-item strong{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.leg-item span{font-size:12px;color:var(--ink-3)}
+
+/* stacked bars horizontal (jenis) */
+.stacked-h{display:flex;flex-direction:column;gap:9px;width:100%}
+.stacked-h-row{display:grid;grid-template-columns:160px 1fr 48px;align-items:center;gap:10px}
+.stacked-h-label{font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stacked-h-track{height:14px;border-radius:7px;background:var(--line-2);overflow:hidden;display:flex}
+.stacked-seg{height:100%;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.stacked-seg.sudah{background:var(--green)}
+.stacked-seg.belum{background:var(--amber)}
+.stacked-h-total{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.stacked-legend{display:flex;gap:16px;justify-content:flex-start;margin-top:10px;font-size:11.5px;color:var(--ink-2)}
+.stacked-legend .dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.dot.sudah{background:var(--green)}.dot.belum{background:var(--amber)}
+
+/* bar list (kecamatan) */
+.barlist{display:flex;flex-direction:column;gap:7px}
+.barrow{display:grid;grid-template-columns:84px 1fr 40px;align-items:center;gap:10px;width:100%;text-align:left;padding:3px 4px;border-radius:8px;transition:.12s}
+.barrow--click:hover{background:var(--green-l)}
+.barrow--active{background:var(--green-l);box-shadow:inset 0 0 0 1px var(--green)}
+.barrow-label{font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barrow-track{height:9px;border-radius:5px;background:var(--line-2);overflow:hidden}
+.barrow-fill{height:100%;border-radius:5px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.barrow-val{font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.barlist-empty{color:var(--ink-3);font-size:13px;padding:20px 0;text-align:center}
+
+/* ---------- filters ---------- */
+.filters{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px}
+.filters-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.filters-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink-2)}
+.filters-title svg{color:var(--green)}
+.reset-btn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--amber);padding:5px 10px;border-radius:8px;background:var(--amber-l);transition:.12s}
+.reset-btn:hover{filter:brightness(.97)}
+.filters-grid{display:grid;grid-template-columns:1.6fr repeat(5,1fr);gap:12px}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fld-lab{font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em}
+.fld-sel{position:relative}
+.fld-sel select,.fld-search,.fld-date{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px;font-weight:500}
+.fld-sel select{padding:0 32px 0 12px;appearance:none;-webkit-appearance:none;cursor:pointer;color:var(--ink)}
+.fld-sel select:focus{outline:none;border-color:var(--green);background:var(--card)}
+.fld-caret{position:absolute;right:11px;top:50%;transform:translateY(-50%) rotate(90deg);color:var(--ink-3);pointer-events:none}
+.fld-search{display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--ink-3)}
+.fld-search input{flex:1;border:none;background:none;font-size:13px;font-weight:500;height:100%;outline:none}
+.fld-search:focus-within{border-color:var(--green);background:var(--card)}
+.fld-clear{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--ink-3)}
+.fld-clear:hover{background:var(--line)}
+.fld-date{display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--ink-3);font-size:11px}
+.fld-date input{border:none;background:none;flex:1;min-width:0;font-size:12px;font-weight:500;height:100%;outline:none;color:var(--ink)}
+
+/* ---------- table ---------- */
+.export-btn{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--green-d);background:var(--green-l);padding:8px 13px;border-radius:9px;transition:.12s}
+.export-btn:hover{background:#d8eede}
+.table-scroll{overflow-x:auto;margin-top:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl thead th{position:sticky;top:0;background:var(--bg);text-align:left;font-size:11px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.03em;color:var(--ink-3);padding:10px 14px;cursor:pointer;
+  white-space:nowrap;user-select:none;border-bottom:1px solid var(--line)}
+.tbl thead th:hover{color:var(--green-d)}
+.th-inner{display:inline-flex;align-items:center;gap:5px}
+.th-sort{display:inline-flex;color:var(--line);font-size:9px}.th-sort.on{color:var(--green)}
+.c-num{text-align:right}.tbl thead .c-num .th-inner{flex-direction:row-reverse}
+.tbl tbody td{padding:12px 14px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+.tbl tbody tr{cursor:pointer;transition:background .12s}
+.tbl tbody tr:hover{background:var(--green-l)}
+.c-date{color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cell-name{font-weight:700;color:var(--ink)}
+.cell-sub{font-size:11.5px;color:var(--ink-3);margin-top:1px}
+.c-num{font-variant-numeric:tabular-nums;font-weight:600}
+.c-kec{color:var(--ink-2)}
+.chip-jenis{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;background:var(--line-2);color:var(--ink-2);letter-spacing:.02em}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap}
+.badge-dot{width:7px;height:7px;border-radius:50%}
+.badge-ok{background:var(--green-l);color:var(--green-d)}.badge-ok .badge-dot{background:var(--green)}
+.badge-wait{background:var(--amber-l);color:#9a6310}.badge-wait .badge-dot{background:var(--amber)}
+.c-act{width:34px;text-align:center;color:var(--ink-3)}
+.tbl tbody tr:hover .c-act{color:var(--green)}
+.tbl-empty td{text-align:center;color:var(--ink-3);padding:36px}
+
+/* pager */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;margin-top:4px;border-top:1px solid var(--line-2);flex-wrap:wrap}
+.pager-info label{font-size:12.5px;color:var(--ink-3);display:flex;align-items:center;gap:8px}
+.pager-info select{height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);font-size:12.5px;font-weight:600;cursor:pointer}
+.pager-ctrl{display:flex;align-items:center;gap:12px}
+.pager-ctrl button{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-2);padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);transition:.12s}
+.pager-ctrl button:hover:not(:disabled){border-color:var(--green);color:var(--green-d);background:var(--green-l)}
+.pager-ctrl button:disabled{opacity:.4;cursor:not-allowed}
+.pager-pos{font-size:12.5px;color:var(--ink-3)}.pager-pos strong{color:var(--ink)}
+
+.foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3);padding:0 4px}
+
+/* ---------- drawer ---------- */
+.drawer-scrim{position:fixed;inset:0;z-index:50;background:rgba(16,30,22,.4);backdrop-filter:blur(2px);display:flex;justify-content:flex-end;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.drawer{width:min(440px,94vw);background:var(--card);height:100%;overflow-y:auto;box-shadow:var(--shadow-lg);animation:slide .3s cubic-bezier(.4,0,.2,1);padding:0 0 28px}
+@keyframes slide{from{transform:translateX(40px);opacity:.4}}
+.dr-head{position:sticky;top:0;border-bottom:1px solid var(--line);z-index:1;overflow:hidden}
+.dr-head--ok{background:linear-gradient(135deg,oklch(96% 0.026 150) 0%,var(--card) 70%)}
+.dr-head--wait{background:linear-gradient(135deg,oklch(97% 0.025 72) 0%,var(--card) 70%)}
+.dr-head-inner{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 22px 16px;position:relative;z-index:1}
+.dr-hero-bg{position:absolute;right:-20px;top:-20px;opacity:.055;pointer-events:none;color:var(--ink)}
+.dr-head h2{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:9px 0 2px;line-height:1.2}
+.dr-head p{font-size:12px;color:var(--ink-3);font-weight:600}
+.dr-close{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;color:var(--ink-2);background:rgba(255,255,255,.7);transition:.12s}
+.dr-close:hover{background:var(--line)}
+.dr-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 22px}
+.dr-metric{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 12px 12px;text-align:center}
+.dr-metric-icon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;margin:0 auto 8px}
+.dr-metric-icon--green{background:var(--green-l);color:var(--green-d)}
+.dr-metric-icon--blue{background:var(--blue-l);color:var(--blue)}
+.dr-metric-icon--violet{background:var(--violet-l);color:var(--violet)}
+.dr-metric span{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.dr-metric span small{font-size:14px;font-weight:600;color:var(--ink-3);margin:0 1px}
+.dr-metric label{font-size:10px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin-top:3px;display:block}
+.dr-section{margin-top:20px;padding:0 22px}
+.dr-section h4{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);
+  margin-bottom:10px;display:flex;align-items:center;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.dr-section h4 svg{color:var(--green-d);flex:none}
+.dr-row{display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:13px}
+.dr-k{flex:none;width:130px;color:var(--ink-3);font-weight:500}
+.dr-v{flex:1;font-weight:600;color:var(--ink);word-break:break-word}
+.dr-status-banner{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;
+  font-size:13px;font-weight:600;margin-bottom:10px}
+.dr-status-banner--ok{background:var(--green-l);color:var(--green-d)}
+.dr-status-banner--wait{background:var(--amber-l);color:#9a6310}
+.dr-maplink{display:inline-flex;align-items:center;gap:7px;margin:18px 22px 0;font-size:13px;font-weight:600;color:var(--green-d);background:var(--green-l);padding:10px 16px;border-radius:10px;text-decoration:none;transition:.12s}
+.dr-maplink:hover{background:#d8eede}
+
+/* ---------- responsive ---------- */
+@media(max-width:1180px){
+  .metrics{grid-template-columns:repeat(3,1fr)}
+  .metric:nth-child(n+4){border-top:1px solid var(--line-2)}
+  .metric:nth-child(4),.metric:nth-child(7){border-left:none}
+  .metric:nth-child(5){border-left:1px solid var(--line-2)}
+  .filters-grid{grid-template-columns:1fr 1fr 1fr}
+  .kec-grid .barlist{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+}
+@media(max-width:780px){
+  .topbar{flex-direction:column;align-items:flex-start;gap:12px}
+  .metrics{grid-template-columns:1fr 1fr}
+  .metric{border-top:1px solid var(--line-2)}
+  .metric:nth-child(-n+2){border-top:none}
+  .metric:nth-child(odd){border-left:none}
+  .board{grid-template-columns:1fr}
+  .board-col{border-left:none;border-top:1px solid var(--line-2)}
+  .board-col:first-child{border-top:none}
+  .filters-grid{grid-template-columns:1fr 1fr}
+  .fld--search{grid-column:1/-1}
+  .kec-grid .barlist{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+}
+@media(max-width:520px){
+  .metrics{grid-template-columns:1fr}
+  .metric{border-left:none}
+  .filters-grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- topbar right ---------- */
+.topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- Dependencies (CDN — butuh koneksi internet) -->
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+<!-- Data layer -->
+<script>
+(function () {
+  "use strict";
+
+  const API_URL =
+    "https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-sekolah";
+
+  const REAL_SAMPLE = [
+    {
+      id: 187141, created_at: "2026-05-08 17:36:02",
+      tanggal_laporan: "2026-05-08", nama_pelapor: "Erli Suryana",
+      no_hp_whatsapp_aktif: "8996065783", jabatan: "Humas",
+      jenis_kelompok_penerima_manfaat: "Sekolah Menengah Pertama",
+      kode_kelompok_penerima_manfaat: "20229810",
+      nama_kelompok_penerima_manfaat: "SMPN 3 PANGALENGAN",
+      alamat_lengkap: "Jl Raya Pasir Malang KM 10", kode_pos: "40378",
+      kecamatan: "PANGALENGAN", desa: "MARGALUYU",
+      jumlah_murid: 617, jumlah_murid_lakilaki: 327, jumlah_murid_perempuan: 290,
+      jumlah_pendidik_dan_tenaga_kependidikan: 36,
+      jumlah_pendidik_dan_tenaga_kependidikan_lakilaki: 19,
+      jumlah_pendidik_dan_tenaga_kependidikan_perempuan: 17,
+      sudah_menerima_mbg_atau_belum: "Sudah",
+      nama_sppg_jika_sudah_menerima_layanan_mbg: "SPPG Bandung Pangalengan Pulosari",
+      keterangan: "", lokasi_koordinat: "-7.2251564587475,107.54485219245",
+    },
+    {
+      id: 187143, created_at: "2026-05-08 17:58:47",
+      tanggal_laporan: "2026-01-01", nama_pelapor: "Eneng Rohaeni",
+      no_hp_whatsapp_aktif: "82312850202", jabatan: "Guru",
+      jenis_kelompok_penerima_manfaat: "Pendidikan Anak Usia Dini",
+      kode_kelompok_penerima_manfaat: "69907784",
+      nama_kelompok_penerima_manfaat: "POS PAUD AL IKHLAS",
+      alamat_lengkap: "Jl Ciapus kp Girang Deukeut Rt 01 Rw 09 Desa Banjaran",
+      kode_pos: "40377", kecamatan: "BANJARAN", desa: "BANJARAN KULON",
+      jumlah_murid: 31, jumlah_murid_lakilaki: 19, jumlah_murid_perempuan: 12,
+      jumlah_pendidik_dan_tenaga_kependidikan: 3,
+      jumlah_pendidik_dan_tenaga_kependidikan_lakilaki: 0,
+      jumlah_pendidik_dan_tenaga_kependidikan_perempuan: 4,
+      sudah_menerima_mbg_atau_belum: "Belum",
+      nama_sppg_jika_sudah_menerima_layanan_mbg: "",
+      keterangan: "", lokasi_koordinat: "-7.0545650979598,107.59038581684",
+    },
+    {
+      id: 187145, created_at: "2026-05-08 18:10:34",
+      tanggal_laporan: "2026-05-08", nama_pelapor: "Yani Mulyani, S. Sos. I",
+      no_hp_whatsapp_aktif: "8156141481", jabatan: "Kepala Sekolah",
+      jenis_kelompok_penerima_manfaat: "Sekolah Menengah Pertama",
+      kode_kelompok_penerima_manfaat: "20227724",
+      nama_kelompok_penerima_manfaat: "SMP PGRI CIBARIBIS BANJARAN",
+      alamat_lengkap: "Jl. Cibaribis, rt. 01/rw.18 desa mekarjaya, kecamatan banjaran",
+      kode_pos: "40377", kecamatan: "BANJARAN", desa: "MEKARJAYA",
+      jumlah_murid: 365, jumlah_murid_lakilaki: 205, jumlah_murid_perempuan: 160,
+      jumlah_pendidik_dan_tenaga_kependidikan: 32,
+      jumlah_pendidik_dan_tenaga_kependidikan_lakilaki: 16,
+      jumlah_pendidik_dan_tenaga_kependidikan_perempuan: 16,
+      sudah_menerima_mbg_atau_belum: "Sudah",
+      nama_sppg_jika_sudah_menerima_layanan_mbg: "SPPG Bandung Banjaran Ciapus",
+      keterangan: "", lokasi_koordinat: "-7.0833027,107.5853831",
+    },
+    {
+      id: 187146, created_at: "2026-05-08 18:42:13",
+      tanggal_laporan: "2026-05-08", nama_pelapor: "Popon Kurniasih",
+      no_hp_whatsapp_aktif: "8132284152", jabatan: "Kepala Sekolah",
+      jenis_kelompok_penerima_manfaat: "Pendidikan Anak Usia Dini",
+      kode_kelompok_penerima_manfaat: "—",
+      nama_kelompok_penerima_manfaat: "POS PAUD ALBAROKAH",
+      alamat_lengkap: "Kp Kamasan Rt05/08 Desa Kamasan Kecamatan Banjaran",
+      kode_pos: "40377", kecamatan: "BANJARAN", desa: "KAMASAN",
+      jumlah_murid: 36, jumlah_murid_lakilaki: 20, jumlah_murid_perempuan: 16,
+      jumlah_pendidik_dan_tenaga_kependidikan: 6,
+      jumlah_pendidik_dan_tenaga_kependidikan_lakilaki: 2,
+      jumlah_pendidik_dan_tenaga_kependidikan_perempuan: 4,
+      sudah_menerima_mbg_atau_belum: "Belum",
+      nama_sppg_jika_sudah_menerima_layanan_mbg: "",
+      keterangan: "Mohon agar segera mendapatkan MBG", lokasi_koordinat: "0,0",
+    },
+  ];
+
+  const KECAMATAN = [
+    "PANGALENGAN","BANJARAN","SOREANG","CIWIDEY","PASIRJAMBU","CIMAUNG",
+    "ARJASARI","CANGKUANG","BALEENDAH","DAYEUHKOLOT","BOJONGSOANG",
+    "MARGAASIH","MARGAHAYU","KATAPANG","KUTAWARINGIN","RANCAEKEK",
+    "CICALENGKA","NAGREG","CIKANCUNG","CILEUNYI","CIMENYAN","CILENGKRANG",
+    "IBUN","PASEH","SOLOKANJERUK","MAJALAYA","CIPARAY","PACET",
+    "KERTASARI","PAMEUNGPEUK","RANCABALI",
+  ];
+
+  const JENIS = [
+    { nama: "Pendidikan Anak Usia Dini", w: 28, murid: [15, 60], ptk: [2, 8] },
+    { nama: "Taman Kanak-Kanak", w: 14, murid: [25, 110], ptk: [3, 12] },
+    { nama: "Sekolah Dasar", w: 30, murid: [120, 720], ptk: [8, 36] },
+    { nama: "Madrasah Ibtidaiyah", w: 8, murid: [80, 350], ptk: [6, 22] },
+    { nama: "Sekolah Menengah Pertama", w: 12, murid: [200, 900], ptk: [16, 55] },
+    { nama: "Sekolah Menengah Atas", w: 4, murid: [300, 1100], ptk: [22, 70] },
+    { nama: "Sekolah Menengah Kejuruan", w: 4, murid: [250, 1200], ptk: [20, 75] },
+  ];
+
+  const SPPG = [
+    "SPPG Bandung Pangalengan Pulosari","SPPG Bandung Banjaran Ciapus",
+    "SPPG Bandung Soreang Cingcin","SPPG Bandung Ciwidey","SPPG Bandung Baleendah",
+    "SPPG Bandung Majalaya","SPPG Bandung Rancaekek","SPPG Bandung Cileunyi",
+    "SPPG Bandung Ciparay","SPPG Bandung Katapang","SPPG Bandung Margaasih",
+    "SPPG Bandung Dayeuhkolot",
+  ];
+
+  const JABATAN = ["Kepala Sekolah","Guru","Operator","Humas","Wakil Kepala Sekolah","Tata Usaha"];
+  const FIRST = ["Eneng","Yani","Popon","Erli","Dewi","Siti","Asep","Dadang","Nia","Rina","Wawan","Euis","Iis","Tatang","Cucu","Lilis","Agus","Yuyun","Endang","Imas"];
+  const LAST = ["Suryana","Mulyani","Rohaeni","Kurniasih","Hidayat","Nurhasanah","Setiawan","Wijaya","Permana","Sukmawati","Gunawan","Maelani","Sopiah","Ramdani"];
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function weightedPick(rng, arr) {
+    const total = arr.reduce((s, x) => s + x.w, 0);
+    let r = rng() * total;
+    for (const x of arr) { if ((r -= x.w) <= 0) return x; }
+    return arr[arr.length - 1];
+  }
+  function randInt(rng, [lo, hi]) { return Math.floor(lo + rng() * (hi - lo + 1)); }
+  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  function genSample(n) {
+    const rng = mulberry32(20260124);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const jenis = weightedPick(rng, JENIS);
+      const murid = randInt(rng, jenis.murid);
+      const ml = Math.round(murid * (0.45 + rng() * 0.12));
+      const ptk = randInt(rng, jenis.ptk);
+      const pl = Math.round(ptk * (0.25 + rng() * 0.4));
+      const kec = pick(rng, KECAMATAN);
+      const sudah = rng() < 0.62;
+      const sppg = sudah ? pick(rng, SPPG) : "";
+      const month = pick(rng, [1, 1, 1, 2, 3, 4, 5, 5]);
+      const day = randInt(rng, [1, 28]);
+      const prefixMap = {
+        "Pendidikan Anak Usia Dini": ["POS PAUD","PAUD","KOBER"],
+        "Taman Kanak-Kanak": ["TK","TK ISLAM","RA"],
+        "Sekolah Dasar": ["SDN","SD","SDIT"],
+        "Madrasah Ibtidaiyah": ["MI","MIS"],
+        "Sekolah Menengah Pertama": ["SMPN","SMP","SMP PGRI","MTs"],
+        "Sekolah Menengah Atas": ["SMAN","SMA","MA"],
+        "Sekolah Menengah Kejuruan": ["SMKN","SMK"],
+      };
+      const namaTokens = ["NUSA INDAH","AL IKHLAS","MELATI","HARAPAN","BINA BANGSA","MEKAR","TUNAS","CEMPAKA","AL HIDAYAH","PELITA","MANDIRI","CERDAS","BAITURRAHMAN","PERTIWI","KARTINI","MERDEKA"];
+      const namaPm = pick(rng, prefixMap[jenis.nama]) + " " +
+        (rng() < 0.4 ? pick(rng, namaTokens) : kec.charAt(0) + kec.slice(1).toLowerCase()) +
+        (rng() < 0.3 ? " " + randInt(rng, [1, 9]) : "");
+      out.push({
+        id: 188000 + i,
+        created_at: `2026-0${month}-${pad(day)} ${pad(randInt(rng,[7,20]))}:${pad(randInt(rng,[0,59]))}:00`,
+        tanggal_laporan: `2026-0${month}-${pad(day)}`,
+        nama_pelapor: `${pick(rng, FIRST)} ${pick(rng, LAST)}`,
+        no_hp_whatsapp_aktif: "8" + randInt(rng, [1000000000, 1999999999]),
+        jabatan: pick(rng, JABATAN),
+        jenis_kelompok_penerima_manfaat: jenis.nama,
+        kode_kelompok_penerima_manfaat: String(randInt(rng, [20000000, 69999999])),
+        nama_kelompok_penerima_manfaat: namaPm,
+        alamat_lengkap: `Jl. ${pick(rng, namaTokens)} No. ${randInt(rng,[1,99])}, Desa ${kec.charAt(0)+kec.slice(1).toLowerCase()}`,
+        kode_pos: String(randInt(rng, [40200, 40399])),
+        kecamatan: kec, desa: kec.charAt(0) + kec.slice(1).toLowerCase() + (rng() < 0.5 ? " Wetan" : " Kulon"),
+        jumlah_murid: murid, jumlah_murid_lakilaki: ml, jumlah_murid_perempuan: murid - ml,
+        jumlah_pendidik_dan_tenaga_kependidikan: ptk,
+        jumlah_pendidik_dan_tenaga_kependidikan_lakilaki: pl,
+        jumlah_pendidik_dan_tenaga_kependidikan_perempuan: ptk - pl,
+        sudah_menerima_mbg_atau_belum: sudah ? "Sudah" : "Belum",
+        nama_sppg_jika_sudah_menerima_layanan_mbg: sppg,
+        keterangan: !sudah && rng() < 0.25 ? "Mohon segera mendapatkan layanan MBG" : "",
+        lokasi_koordinat: (-7 - rng() * 0.4).toFixed(6) + "," + (107.4 + rng() * 0.4).toFixed(6),
+      });
+    }
+    return out;
+  }
+
+  function toNum(v) {
+    if (v === null || v === undefined || v === "") return 0;
+    const n = typeof v === "number" ? v : parseInt(String(v).replace(/[^\d-]/g, ""), 10);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function normalize(rec) {
+    const d = rec.detail ? rec.detail : rec;
+    const status = String(d.sudah_menerima_mbg_atau_belum || "").trim();
+    return {
+      id: rec.id,
+      created_at: rec.created_at || d.tanggal_laporan || "",
+      tanggal_laporan: d.tanggal_laporan || "",
+      nama_pelapor: d.nama_pelapor || "—",
+      no_hp: String(d.no_hp_whatsapp_aktif || "—"),
+      jabatan: d.jabatan || "—",
+      jenis: d.jenis_kelompok_penerima_manfaat || "Lainnya",
+      kode: String(d.kode_kelompok_penerima_manfaat || "—"),
+      nama: d.nama_kelompok_penerima_manfaat || "—",
+      alamat: d.alamat_lengkap || "—",
+      kode_pos: String(d.kode_pos || "—"),
+      kecamatan: (d.kecamatan || "—").toUpperCase().trim(),
+      desa: d.desa || "—",
+      murid: toNum(d.jumlah_murid),
+      murid_l: toNum(d.jumlah_murid_lakilaki),
+      murid_p: toNum(d.jumlah_murid_perempuan),
+      ptk: toNum(d.jumlah_pendidik_dan_tenaga_kependidikan),
+      ptk_l: toNum(d.jumlah_pendidik_dan_tenaga_kependidikan_lakilaki),
+      ptk_p: toNum(d.jumlah_pendidik_dan_tenaga_kependidikan_perempuan),
+      status: /sudah/i.test(status) ? "Sudah" : "Belum",
+      sppg: d.nama_sppg_jika_sudah_menerima_layanan_mbg || "",
+      keterangan: d.keterangan || "",
+      koordinat: d.lokasi_koordinat || "",
+    };
+  }
+
+  const JENIS_SHORT = {
+    "Pendidikan Anak Usia Dini": "PAUD",
+    "Taman Kanak-Kanak": "TK",
+    "Sekolah Dasar": "SD",
+    "Madrasah Ibtidaiyah": "MI",
+    "Sekolah Menengah Pertama": "SMP",
+    "Sekolah Menengah Atas": "SMA",
+    "Sekolah Menengah Kejuruan": "SMK",
+  };
+  function shortJenis(j) { return JENIS_SHORT[j] || j; }
+
+  async function load() {
+    const fallback = [...REAL_SAMPLE, ...genSample(146)].map(normalize);
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 10000);
+      const res = await fetch(API_URL, { signal: ctrl.signal, headers: { Accept: "application/json" } });
+      clearTimeout(t);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const json = await res.json();
+      const arr = Array.isArray(json.data) ? json.data : [];
+      if (!arr.length) throw new Error("empty");
+      return { rows: arr.map(normalize), source: "live", total: json.total || arr.length, meta: { title: json.title, description: json.description } };
+    } catch (err) {
+      return { rows: fallback, source: "fallback", total: fallback.length, error: String(err && err.message || err), meta: { title: "Survey Penerima Manfaat MBG oleh Sekolah", description: "Selamat datang di Survei Penerima Manfaat di Kabupaten Bandung oleh SPPG." } };
+    }
+  }
+
+  window.MBGData = { load, shortJenis, API_URL };
+})();
+</script>
+
+<!-- Charts -->
+<script type="text/babel">
+function DonutChart({ data, size = 168, thickness = 26, centerLabel, centerSub }) {
+  const total = data.reduce((s, d) => s + d.value, 0) || 1;
+  const r = (size - thickness) / 2;
+  const c = size / 2;
+  const circ = 2 * Math.PI * r;
+  let offset = 0;
+  return (
+    <div className="donut-wrap">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="donut">
+        <circle cx={c} cy={c} r={r} fill="none" stroke="var(--line)" strokeWidth={thickness} />
+        {data.map((d, i) => {
+          const frac = d.value / total;
+          const dash = frac * circ;
+          const el = (
+            <circle key={i} cx={c} cy={c} r={r} fill="none"
+              stroke={d.color} strokeWidth={thickness}
+              strokeDasharray={`${dash} ${circ - dash}`}
+              strokeDashoffset={-offset}
+              transform={`rotate(-90 ${c} ${c})`}
+              strokeLinecap="butt"
+              style={{ transition: "stroke-dasharray .7s cubic-bezier(.4,0,.2,1)" }}
+            />
+          );
+          offset += dash;
+          return el;
+        })}
+      </svg>
+      <div className="donut-center">
+        <div className="donut-center-val">{centerLabel}</div>
+        {centerSub && <div className="donut-center-sub">{centerSub}</div>}
+      </div>
+    </div>
+  );
+}
+
+function BarList({ data, max, valueFmt, accent = "var(--green)", onPick, activeKey }) {
+  const m = max || Math.max(1, ...data.map((d) => d.value));
+  return (
+    <div className="barlist">
+      {data.map((d, i) => {
+        const pct = (d.value / m) * 100;
+        const active = activeKey && activeKey === d.key;
+        return (
+          <button key={i} className={"barrow" + (onPick ? " barrow--click" : "") + (active ? " barrow--active" : "")} onClick={onPick ? () => onPick(d.key) : undefined} type="button">
+            <div className="barrow-label" title={d.label}>{d.label}</div>
+            <div className="barrow-track"><div className="barrow-fill" style={{ width: pct + "%", background: d.color || accent }} /></div>
+            <div className="barrow-val">{valueFmt ? valueFmt(d.value) : d.value}</div>
+          </button>
+        );
+      })}
+      {!data.length && <div className="barlist-empty">Tidak ada data</div>}
+    </div>
+  );
+}
+
+function StackedBars({ data, fmt }) {
+  const max = Math.max(1, ...data.map((d) => d.sudah + d.belum));
+  return (
+    <div className="stacked-h">
+      {data.map((d, i) => {
+        const total = d.sudah + d.belum;
+        const sw = (d.sudah / max) * 100;
+        const bw = (d.belum / max) * 100;
+        return (
+          <div className="stacked-h-row" key={i}>
+            <div className="stacked-h-label" title={d.label}>{d.label}</div>
+            <div className="stacked-h-track">
+              <div className="stacked-seg sudah" style={{ width: sw + "%" }} title={`Sudah: ${d.sudah}`} />
+              <div className="stacked-seg belum" style={{ width: bw + "%" }} title={`Belum: ${d.belum}`} />
+            </div>
+            <div className="stacked-h-total">{fmt ? fmt(total) : total}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+Object.assign(window, { DonutChart, BarList, StackedBars });
+</script>
+
+<!-- App -->
+<script type="text/babel">
+const { useState, useEffect, useMemo, useRef } = React;
+const fmtN = (n) => (n || 0).toLocaleString("id-ID");
+const SJ = window.MBGData.shortJenis;
+
+const Icon = {
+  doc: <path d="M6 2h7l5 5v15H6z M13 2v5h5" />,
+  check: <path d="M4 12l5 5L20 6" />,
+  clock: <g><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></g>,
+  users: <g><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M16 5.2A3.2 3.2 0 0 1 16 14M21 20c0-2.6-1.6-4.9-3.9-5.7" /></g>,
+  pin: <g><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z" /><circle cx="12" cy="10" r="2.6" /></g>,
+  search: <g><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></g>,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
+  chevron: <path d="M9 6l6 6-6 6" />,
+  sort: <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />,
+  download: <g><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 21h14" /></g>,
+  refresh: <g><path d="M21 12a9 9 0 1 1-2.6-6.3" /><path d="M21 4v5h-5" /></g>,
+  filter: <path d="M3 5h18l-7 8v6l-4-2v-4z" />,
+  user: <g><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" /></g>,
+};
+function Svg({ d, sw = 1.7, ...p }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" {...p}>{d}</svg>;
+}
+
+function Crest() {
+  return (
+    <div className="crest" aria-hidden="true">
+      <img src="https://aplikasi.bandungkab.go.id/frontend/assets/images/new/logo-bedas.png" alt="Logo BEDAS Kabupaten Bandung" width="44" height="44" style={{objectFit:"contain"}} />
+    </div>
+  );
+}
+
+function SourceBadge({ source, error, onRetry }) {
+  const live = source === "live";
+  return (
+    <div className={"src-badge " + (live ? "src-live" : "src-fallback")} title={error || ""}>
+      <span className="src-dot" />
+      <div className="src-text">
+        <strong>{live ? "Data Live" : "Data Contoh"}</strong>
+        <span>{live ? "Tersambung ke API bandungkab.go.id" : "API tidak terjangkau · menampilkan data representatif"}</span>
+      </div>
+      <button className="src-retry" onClick={onRetry} title="Muat ulang"><Svg d={Icon.refresh} width="15" height="15" /></button>
+    </div>
+  );
+}
+
+function Stat({ icon, label, value, sub, accent, bar, barColor, barSplit }) {
+  const splitTotal = barSplit ? barSplit.a + barSplit.b : 0;
+  const aPct = splitTotal ? Math.round((barSplit.a / splitTotal) * 100) : 0;
+  return (
+    <div className={"metric" + (accent ? " metric--" + accent : "")}>
+      <div className="metric-bg-icon"><Svg d={icon} width="90" height="90" /></div>
+      <div className="metric-top">
+        <div className="metric-ic-wrap"><Svg d={icon} width="15" height="15" /></div>
+        <span className="metric-label">{label}</span>
+      </div>
+      <div className="metric-num">{value}</div>
+      {bar != null && (
+        <div className="metric-bar">
+          <div className="metric-bar-track"><div className="metric-bar-fill" style={{ width: bar + "%", ...(barColor ? { background: barColor } : {}) }} /></div>
+          <span className="metric-bar-pct" style={barColor ? { color: barColor } : {}}>{bar}%</span>
+        </div>
+      )}
+      {barSplit && (
+        <div className="metric-bar">
+          <div className="metric-bar-track" style={{ display: "flex", gap: "2px" }}>
+            <div style={{ height: "100%", flex: barSplit.a, background: "var(--green)", transition: "flex .7s cubic-bezier(.4,0,.2,1)" }} />
+            <div style={{ height: "100%", flex: barSplit.b, background: "var(--amber)", transition: "flex .7s cubic-bezier(.4,0,.2,1)" }} />
+          </div>
+          <span className="metric-bar-pct">{aPct}%</span>
+        </div>
+      )}
+      <div className="metric-foot">{sub}</div>
+    </div>
+  );
+}
+
+function Panel({ title, sub, right, children, className }) {
+  return (
+    <section className={"panel " + (className || "")}>
+      <header className="panel-head">
+        <div><h3>{title}</h3>{sub && <p>{sub}</p>}</div>
+        {right}
+      </header>
+      <div className="panel-body">{children}</div>
+    </section>
+  );
+}
+
+function BoardCol({ title, sub, children, className }) {
+  return (
+    <div className={"board-col " + (className || "")}>
+      <div className="board-head"><h3>{title}</h3>{sub && <p>{sub}</p>}</div>
+      <div className="board-body">{children}</div>
+    </div>
+  );
+}
+
+function Select({ label, value, onChange, options, allLabel = "Semua" }) {
+  return (
+    <label className="fld">
+      <span className="fld-lab">{label}</span>
+      <div className="fld-sel">
+        <select value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{allLabel}</option>
+          {options.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+        </select>
+        <Svg d={Icon.chevron} width="15" height="15" className="fld-caret" />
+      </div>
+    </label>
+  );
+}
+
+function Dashboard() {
+  const [state, setState] = useState({ status: "loading", rows: [], source: "", total: 0, meta: {} });
+  const [q, setQ] = useState("");
+  const [fKec, setFKec] = useState("");
+  const [fJenis, setFJenis] = useState("");
+  const [fStatus, setFStatus] = useState("");
+  const [fSppg, setFSppg] = useState("");
+  const [dFrom, setDFrom] = useState("");
+  const [dTo, setDTo] = useState("");
+  const [sort, setSort] = useState({ key: "tanggal_laporan", dir: "desc" });
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(12);
+  const [detail, setDetail] = useState(null);
+
+  const fetchData = () => {
+    setState((s) => ({ ...s, status: "loading" }));
+    window.MBGData.load().then((r) =>
+      setState({ status: "ready", rows: r.rows, source: r.source, total: r.total, meta: r.meta || {}, error: r.error })
+    );
+  };
+  useEffect(fetchData, []);
+
+  const rows = state.rows;
+
+  const opts = useMemo(() => {
+    const kec = [...new Set(rows.map((r) => r.kecamatan))].sort();
+    const jenis = [...new Set(rows.map((r) => r.jenis))].sort();
+    const sppg = [...new Set(rows.map((r) => r.sppg).filter(Boolean))].sort();
+    return {
+      kec: kec.map((v) => ({ v, l: v.charAt(0) + v.slice(1).toLowerCase() })),
+      jenis: jenis.map((v) => ({ v, l: v })),
+      sppg: sppg.map((v) => ({ v, l: v })),
+    };
+  }, [rows]);
+
+  const filtered = useMemo(() => {
+    const qq = q.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (fKec && r.kecamatan !== fKec) return false;
+      if (fJenis && r.jenis !== fJenis) return false;
+      if (fStatus && r.status !== fStatus) return false;
+      if (fSppg && r.sppg !== fSppg) return false;
+      if (dFrom && r.tanggal_laporan < dFrom) return false;
+      if (dTo && r.tanggal_laporan > dTo) return false;
+      if (qq) {
+        const hay = (r.nama + " " + r.kecamatan + " " + r.desa + " " + r.nama_pelapor + " " + r.kode).toLowerCase();
+        if (!hay.includes(qq)) return false;
+      }
+      return true;
+    });
+  }, [rows, q, fKec, fJenis, fStatus, fSppg, dFrom, dTo]);
+
+  const stats = useMemo(() => {
+    const total = filtered.length;
+    const sudah = filtered.filter((r) => r.status === "Sudah").length;
+    const murid = filtered.reduce((s, r) => s + r.murid, 0);
+    const sudahRows = filtered.filter((r) => r.status === "Sudah");
+    const muridSudah = sudahRows.reduce((s, r) => s + r.murid, 0);
+    const ptk = filtered.reduce((s, r) => s + r.ptk, 0);
+    const ptkSudah = sudahRows.reduce((s, r) => s + r.ptk, 0);
+    const kecCount = new Set(filtered.map((r) => r.kecamatan)).size;
+    const kelompok = new Set(filtered.map((r) => r.nama)).size;
+    return { total, sudah, belum: total - sudah, murid, muridSudah, muridBelum: murid - muridSudah, ptk, ptkSudah, ptkBelum: ptk - ptkSudah, kecCount, kelompok, pct: total ? Math.round((sudah / total) * 100) : 0 };
+  }, [filtered]);
+
+  const byKec = useMemo(() => {
+    const m = {};
+    filtered.forEach((r) => { m[r.kecamatan] = (m[r.kecamatan] || 0) + 1; });
+    return Object.entries(m).map(([k, v]) => ({ key: k, label: k.charAt(0) + k.slice(1).toLowerCase(), value: v })).sort((a, b) => b.value - a.value);
+  }, [filtered]);
+
+  const byJenis = useMemo(() => {
+    const m = {};
+    filtered.forEach((r) => {
+      if (!m[r.jenis]) m[r.jenis] = { sudah: 0, belum: 0 };
+      m[r.jenis][r.status === "Sudah" ? "sudah" : "belum"]++;
+    });
+    const order = ["Pendidikan Anak Usia Dini","Taman Kanak-Kanak","Sekolah Dasar","Madrasah Ibtidaiyah","Sekolah Menengah Pertama","Sekolah Menengah Atas","Sekolah Menengah Kejuruan"];
+    return Object.entries(m).map(([k, v]) => ({ key: k, label: SJ(k), sudah: v.sudah, belum: v.belum })).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  }, [filtered]);
+
+  const sorted = useMemo(() => {
+    const arr = [...filtered];
+    const { key, dir } = sort;
+    arr.sort((a, b) => {
+      let av = a[key], bv = b[key];
+      if (typeof av === "string") { av = av.toLowerCase(); bv = String(bv).toLowerCase(); }
+      if (av < bv) return dir === "asc" ? -1 : 1;
+      if (av > bv) return dir === "asc" ? 1 : -1;
+      return 0;
+    });
+    return arr;
+  }, [filtered, sort]);
+
+  const pageCount = Math.max(1, Math.ceil(sorted.length / perPage));
+  const curPage = Math.min(page, pageCount);
+  const pageRows = sorted.slice((curPage - 1) * perPage, curPage * perPage);
+  useEffect(() => { setPage(1); }, [q, fKec, fJenis, fStatus, fSppg, dFrom, dTo, perPage]);
+
+  const activeFilters = [fKec, fJenis, fStatus, fSppg, dFrom, dTo, q].filter(Boolean).length;
+  const resetFilters = () => { setQ(""); setFKec(""); setFJenis(""); setFStatus(""); setFSppg(""); setDFrom(""); setDTo(""); };
+
+  const sortBtn = (key, label, cls) => {
+    const active = sort.key === key;
+    return (
+      <th className={cls} onClick={() => setSort((s) => ({ key, dir: s.key === key && s.dir === "asc" ? "desc" : "asc" }))}>
+        <span className="th-inner">{label}
+          <span className={"th-sort" + (active ? " on" : "")}>
+            {active ? (sort.dir === "asc" ? "▲" : "▼") : <Svg d={Icon.sort} width="12" height="12" />}
+          </span>
+        </span>
+      </th>
+    );
+  };
+
+  const exportCSV = () => {
+    const cols = ["tanggal_laporan","nama","jenis","kecamatan","desa","murid","ptk","status","sppg","nama_pelapor","no_hp"];
+    const head = ["Tanggal","Nama Penerima Manfaat","Jenis","Kecamatan","Desa","Murid","PTK","Status MBG","SPPG","Pelapor","No HP"];
+    const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+    const lines = [head.map(esc).join(",")].concat(sorted.map((r) => cols.map((c) => esc(r[c])).join(",")));
+    const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "monitoring-mbg-kab-bandung.csv";
+    a.click();
+  };
+
+  if (state.status === "loading") {
+    return <div className="loading"><div className="spinner" /><p>Memuat data survei penerima manfaat…</p></div>;
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <Crest />
+          <div className="brand-txt">
+            <div className="brand-kicker">Pemerintah Kabupaten Bandung · Program Makan Bergizi Gratis</div>
+            <h1>Dashboard Monitoring Penerima Manfaat <span className="brand-scope">oleh Sekolah</span></h1>
+          </div>
+        </div>
+        <div className="topbar-right">
+          <SourceBadge source={state.source} error={state.error} onRetry={fetchData} />
+        </div>
+      </header>
+
+      <div className="wrap">
+        <div className="metrics">
+          <Stat icon={Icon.doc} label="Total Laporan Masuk" value={fmtN(stats.total)} sub={`dari ${fmtN(state.total)} target survei`} />
+          <Stat icon={Icon.check} accent="green" label="Sudah Menerima MBG" value={fmtN(stats.sudah)} bar={stats.pct} sub={<><span style={{color:"var(--green-d)"}}>{fmtN(stats.muridSudah)} murid terlayani</span><br /><span style={{color:"var(--green-d)"}}>{fmtN(stats.ptkSudah)} pendidik terlayani</span></>} />
+          <Stat icon={Icon.clock} accent="amber" label="Belum Menerima MBG" value={fmtN(stats.belum)} bar={stats.total ? 100 - stats.pct : 0} barColor="var(--amber)" sub={<><span style={{color:"var(--amber)"}}>{fmtN(stats.muridBelum)} murid belum terlayani</span><br /><span style={{color:"var(--amber)"}}>{fmtN(stats.ptkBelum)} pendidik belum terlayani</span></>} />
+          <Stat icon={Icon.users} label="Total Penerima Manfaat" value={fmtN(stats.murid + stats.ptk)} barSplit={{ a: stats.muridSudah + stats.ptkSudah, b: stats.muridBelum + stats.ptkBelum }} sub={<><span style={{color:"var(--green-d)"}}>Murid: {fmtN(stats.murid)}</span><br /><span style={{color:"var(--blue)"}}>Pendidik: {fmtN(stats.ptk)}</span></>} />
+          <Stat icon={Icon.users} label="Jumlah Siswa" value={fmtN(stats.murid)} barSplit={{ a: stats.muridSudah, b: stats.muridBelum }} sub={<><span style={{color:"var(--green-d)"}}>{fmtN(stats.muridSudah)} sudah menerima</span><br /><span style={{color:"var(--amber)"}}>{fmtN(stats.muridBelum)} belum menerima</span></>} />
+          <Stat icon={Icon.user} label="Jumlah Pendidik" value={fmtN(stats.ptk)} barSplit={{ a: stats.ptkSudah, b: stats.ptkBelum }} sub={<><span style={{color:"var(--green-d)"}}>{fmtN(stats.ptkSudah)} sudah menerima</span><br /><span style={{color:"var(--amber)"}}>{fmtN(stats.ptkBelum)} belum menerima</span></>} />
+          <Stat icon={Icon.pin} label="Kecamatan Terjangkau" value={fmtN(stats.kecCount)} sub="dari 31 kecamatan di Kab. Bandung" />
+        </div>
+
+        <div className="board">
+          <BoardCol title="Status Penyaluran MBG" sub="Proporsi laporan yang sudah & belum menerima layanan" className="p-donut">
+            <div className="donut-block">
+              <DonutChart data={[{ value: stats.sudah, color: "var(--green)" },{ value: stats.belum, color: "var(--amber)" }]} centerLabel={stats.pct + "%"} centerSub="Sudah menerima" />
+              <div className="legend">
+                <div className="leg-item"><span className="leg-dot" style={{ background: "var(--green)" }} /><div><strong>{fmtN(stats.sudah)}</strong><span>Sudah Menerima</span></div></div>
+                <div className="leg-item"><span className="leg-dot" style={{ background: "var(--amber)" }} /><div><strong>{fmtN(stats.belum)}</strong><span>Belum Menerima</span></div></div>
+              </div>
+            </div>
+          </BoardCol>
+          <BoardCol title="Sebaran per Jenis Sekolah" sub="Penerima manfaat berdasarkan jenjang pendidikan" className="p-jenis">
+            <StackedBars data={byJenis} fmt={fmtN} />
+            <div className="stacked-legend">
+              <span><i className="dot sudah" /> Sudah menerima</span>
+              <span><i className="dot belum" /> Belum menerima</span>
+            </div>
+          </BoardCol>
+        </div>
+
+        <section className="panel kec-panel">
+          <header className="panel-head">
+            <div><h3>Sebaran per Kecamatan</h3><p>Jumlah laporan penerima manfaat · klik untuk memfilter</p></div>
+            {fKec && (<button className="reset-btn" onClick={() => setFKec("")}><Svg d={Icon.x} width="13" height="13" /> {fKec.charAt(0) + fKec.slice(1).toLowerCase()}</button>)}
+          </header>
+          <div className="panel-body kec-grid">
+            <BarList data={byKec} valueFmt={fmtN} onPick={(k) => setFKec((c) => (c === k ? "" : k))} activeKey={fKec} />
+          </div>
+        </section>
+
+        <section className="filters">
+          <div className="filters-head">
+            <div className="filters-title"><Svg d={Icon.filter} width="16" height="16" /> Filter Data</div>
+            {activeFilters > 0 && (<button className="reset-btn" onClick={resetFilters}><Svg d={Icon.x} width="13" height="13" /> Reset {activeFilters} filter</button>)}
+          </div>
+          <div className="filters-grid">
+            <label className="fld fld--search">
+              <span className="fld-lab">Pencarian</span>
+              <div className="fld-search">
+                <Svg d={Icon.search} width="16" height="16" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama sekolah, desa, pelapor…" />
+                {q && <button onClick={() => setQ("")} className="fld-clear"><Svg d={Icon.x} width="13" height="13" /></button>}
+              </div>
+            </label>
+            <Select label="Kecamatan" value={fKec} onChange={setFKec} options={opts.kec} allLabel="Semua Kecamatan" />
+            <Select label="Jenis Kelompok" value={fJenis} onChange={setFJenis} options={opts.jenis} allLabel="Semua Jenis" />
+            <Select label="Status MBG" value={fStatus} onChange={setFStatus} options={[{ v: "Sudah", l: "Sudah Menerima" },{ v: "Belum", l: "Belum Menerima" }]} allLabel="Semua Status" />
+            <Select label="Nama SPPG" value={fSppg} onChange={setFSppg} options={opts.sppg} allLabel="Semua SPPG" />
+            <label className="fld">
+              <span className="fld-lab">Tanggal Laporan</span>
+              <div className="fld-date">
+                <input type="date" value={dFrom} onChange={(e) => setDFrom(e.target.value)} />
+                <span>—</span>
+                <input type="date" value={dTo} onChange={(e) => setDTo(e.target.value)} />
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <Panel title="Daftar Laporan Penerima Manfaat" sub={`Menampilkan ${fmtN(pageRows.length)} dari ${fmtN(sorted.length)} laporan terfilter`} className="p-table"
+          right={<button className="export-btn" onClick={exportCSV}><Svg d={Icon.download} width="15" height="15" /> Ekspor CSV</button>}>
+          <div className="table-scroll">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  {sortBtn("tanggal_laporan","Tanggal","c-date")}
+                  {sortBtn("nama","Nama Penerima Manfaat","c-name")}
+                  {sortBtn("jenis","Jenis","c-jenis")}
+                  {sortBtn("kecamatan","Kecamatan","c-kec")}
+                  {sortBtn("murid","Murid","c-num")}
+                  {sortBtn("ptk","PTK","c-num")}
+                  {sortBtn("status","Status MBG","c-status")}
+                  <th className="c-act"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((r) => (
+                  <tr key={r.id} onClick={() => setDetail(r)}>
+                    <td className="c-date">{r.tanggal_laporan || "—"}</td>
+                    <td className="c-name">
+                      <div className="cell-name">{r.nama}</div>
+                      <div className="cell-sub">{r.desa.charAt(0) + r.desa.slice(1).toLowerCase()} · {r.nama_pelapor}</div>
+                    </td>
+                    <td className="c-jenis"><span className="chip-jenis">{SJ(r.jenis)}</span></td>
+                    <td className="c-kec">{r.kecamatan.charAt(0) + r.kecamatan.slice(1).toLowerCase()}</td>
+                    <td className="c-num">{fmtN(r.murid)}</td>
+                    <td className="c-num">{fmtN(r.ptk)}</td>
+                    <td className="c-status">
+                      <span className={"badge " + (r.status === "Sudah" ? "badge-ok" : "badge-wait")}>
+                        <span className="badge-dot" />{r.status}
+                      </span>
+                    </td>
+                    <td className="c-act"><Svg d={Icon.chevron} width="16" height="16" /></td>
+                  </tr>
+                ))}
+                {!pageRows.length && <tr className="tbl-empty"><td colSpan="8">Tidak ada laporan yang cocok dengan filter.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="pager">
+            <div className="pager-info">
+              <label>Baris per halaman
+                <select value={perPage} onChange={(e) => setPerPage(+e.target.value)}>
+                  {[12, 25, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="pager-ctrl">
+              <button disabled={curPage <= 1} onClick={() => setPage(curPage - 1)}><Svg d={Icon.chevron} width="15" height="15" style={{ transform: "rotate(180deg)" }} /> Sebelumnya</button>
+              <span className="pager-pos">Halaman <strong>{curPage}</strong> / {pageCount}</span>
+              <button disabled={curPage >= pageCount} onClick={() => setPage(curPage + 1)}>Berikutnya <Svg d={Icon.chevron} width="15" height="15" /></button>
+            </div>
+          </div>
+        </Panel>
+
+        <footer className="foot">
+          <span>Sumber data: Survei Penerima Manfaat MBG oleh Sekolah · API bandungkab.go.id</span>
+          <span>Diperbarui otomatis saat halaman dimuat</span>
+        </footer>
+      </div>
+
+      {detail && <DetailDrawer row={detail} onClose={() => setDetail(null)} />}
+    </div>
+  );
+}
+
+function DetailDrawer({ row, onClose }) {
+  useEffect(() => {
+    const h = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+  const Row = ({ k, v }) => <div className="dr-row"><span className="dr-k">{k}</span><span className="dr-v">{v || "—"}</span></div>;
+  const cap = (s) => s ? s.charAt(0) + s.slice(1).toLowerCase() : "—";
+  const ok = row.status === "Sudah";
+  return (
+    <div className="drawer-scrim" onClick={onClose}>
+      <aside className="drawer" onClick={(e) => e.stopPropagation()}>
+        <header className={"dr-head " + (ok ? "dr-head--ok" : "dr-head--wait")}>
+          <div className="dr-hero-bg" aria-hidden="true"><Svg d={Icon.doc} width="150" height="150" /></div>
+          <div className="dr-head-inner">
+            <div>
+              <span className={"badge " + (ok ? "badge-ok" : "badge-wait")}><span className="badge-dot" />{row.status} Menerima MBG</span>
+              <h2>{row.nama}</h2>
+              <p>{SJ(row.jenis)} · Kode {row.kode}</p>
+            </div>
+            <button className="dr-close" onClick={onClose}><Svg d={Icon.x} width="18" height="18" /></button>
+          </div>
+        </header>
+        <div className="dr-metrics">
+          <div className="dr-metric"><div className="dr-metric-icon dr-metric-icon--green"><Svg d={Icon.users} width="15" height="15" /></div><span>{fmtN(row.murid)}</span><label>Total Murid</label></div>
+          <div className="dr-metric"><div className="dr-metric-icon dr-metric-icon--blue"><Svg d={Icon.users} width="15" height="15" /></div><span>{fmtN(row.murid_l)}<small>/</small>{fmtN(row.murid_p)}</span><label>Laki / Perempuan</label></div>
+          <div className="dr-metric"><div className="dr-metric-icon dr-metric-icon--violet"><Svg d={Icon.doc} width="15" height="15" /></div><span>{fmtN(row.ptk)}</span><label>Pendidik & Tendik</label></div>
+        </div>
+        <div className="dr-section">
+          <h4><Svg d={Icon.pin} width="11" height="11" />Informasi Lembaga</h4>
+          <Row k="Jenis Kelompok" v={row.jenis} />
+          <Row k="Alamat" v={row.alamat} />
+          <Row k="Desa / Kelurahan" v={cap(row.desa)} />
+          <Row k="Kecamatan" v={cap(row.kecamatan)} />
+          <Row k="Kode Pos" v={row.kode_pos} />
+        </div>
+        <div className="dr-section">
+          <h4><Svg d={Icon.check} width="11" height="11" />Layanan MBG</h4>
+          <div className={"dr-status-banner " + (ok ? "dr-status-banner--ok" : "dr-status-banner--wait")}>
+            <Svg d={ok ? Icon.check : Icon.clock} width="16" height="16" />
+            <span>{ok ? "Sudah menerima layanan MBG" : "Belum menerima layanan MBG"}</span>
+          </div>
+          {row.sppg && <Row k="Nama SPPG" v={row.sppg} />}
+          {row.keterangan && <Row k="Keterangan" v={row.keterangan} />}
+        </div>
+        <div className="dr-section">
+          <h4><Svg d={Icon.users} width="11" height="11" />Pelapor</h4>
+          <Row k="Nama Pelapor" v={row.nama_pelapor} />
+          <Row k="Jabatan" v={row.jabatan} />
+          <Row k="No. WhatsApp" v={row.no_hp} />
+          <Row k="Tanggal Laporan" v={row.tanggal_laporan} />
+          {row.koordinat && row.koordinat !== "0,0" && <Row k="Koordinat" v={row.koordinat} />}
+        </div>
+        {row.koordinat && row.koordinat !== "0,0" && (
+          <a className="dr-maplink" href={`https://maps.google.com/?q=${row.koordinat}`} target="_blank" rel="noopener">
+            <Svg d={Icon.pin} width="15" height="15" /> Lihat lokasi di peta
+          </a>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function App() {
+  return <Dashboard />;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

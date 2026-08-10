@@ -456,6 +456,27 @@
         [data-animate] { opacity: 0; transform: translateY(20px); transition: 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
         .is-visible { opacity: 1; transform: translateY(0); }
 
+        /* --- Skeleton Loading ---
+           Applied while a data source is still in flight. Keeps whatever text is
+           already in the element (so layout/height stays correct) but hides it behind
+           a shimmering gradient instead of showing "0" or an empty value. */
+        .skeleton {
+            color: transparent !important;
+            background: linear-gradient(90deg, var(--emerald-50) 25%, var(--emerald-100) 37%, var(--emerald-50) 63%);
+            background-size: 400% 100%;
+            animation: skeleton-shimmer 1.4s ease infinite;
+            border-radius: 8px;
+            pointer-events: none;
+        }
+        .dark-theme .skeleton {
+            background: linear-gradient(90deg, var(--emerald-900) 25%, var(--emerald-800) 37%, var(--emerald-900) 63%);
+            background-size: 400% 100%;
+        }
+        .stat-value.skeleton, .tr-pct.skeleton { display: inline-block; min-width: 70px; }
+        .stat-sub.skeleton, .tr-nums.skeleton { display: inline-block; min-width: 120px; }
+        .skeleton-bar { height: 100%; width: 100%; border-radius: 99px; }
+        @keyframes skeleton-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
         @media (min-width: 768px) {
             .bottom-nav { display: none; }
             body { padding-bottom: 40px; }
@@ -976,6 +997,11 @@
             const raw = { korwil: [], persiapan: [], profilKecamatan: [], sekolah: [], posyandu: [], sppgSurvey: [], target: [] };
             let enrichMap = {};
 
+            // Per-resource load state: 'loading' | 'done' | 'error'. Drives skeleton vs
+            // real content in each render function so the first paint never has to wait
+            // for every endpoint (some take 60-90s) — see loadAll().
+            const loadState = { korwil: 'loading', persiapan: 'loading', profilKecamatan: 'loading', sekolah: 'loading', posyandu: 'loading', sppgSurvey: 'loading', target: 'loading' };
+
             async function fetchJSON(url, timeoutMs = 120000) {
                 const ctrl = new AbortController();
                 const t = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -987,6 +1013,24 @@
                 } catch (e) { clearTimeout(t); throw e; }
             }
 
+            function fetchAndTrack(key, url, assign) {
+                return fetchJSON(url)
+                    .then(j => { assign(j); loadState[key] = 'done'; })
+                    .catch(() => { loadState[key] = 'error'; });
+            }
+
+            // Toggle .skeleton on a set of element ids: on while loading, off (with real
+            // render) once resolved. Keeps every render function's shape identical to
+            // before, just gated behind the resource(s) it actually depends on.
+            function withSkeleton(isLoading, ids, renderFn) {
+                if (isLoading) {
+                    ids.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('skeleton'); });
+                } else {
+                    ids.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('skeleton'); });
+                    renderFn();
+                }
+            }
+
             function pctFmt(r) { return r == null ? '—' : (r * 100).toFixed(1) + '%'; }
 
             function aggregateTargetRealisasi() {
@@ -996,14 +1040,35 @@
                 raw.sppgSurvey.forEach(r => { const k = JENIS_TO_TARGET[r.jenis]; if (k) realSum[k] = (realSum[k] || 0) + r.total; });
                 return TARGET_COLS.map(c => {
                     const target = targetSum[c.key], realisasi = realSum[c.key] || 0;
-                    const ratio = target > 0 ? realisasi / target : (realisasi > 0 ? Infinity : null);
+                    const ratio = target > 0 ? realisasi / target : null;
                     return { ...c, target, realisasi, ratio };
                 });
             }
 
+            function trSkeletonRowHtml() {
+                return `
+                <div class="tr-row">
+                    <span class="tr-label skeleton">&nbsp;</span>
+                    <div class="tr-track"><div class="skeleton-bar skeleton"></div></div>
+                    <span class="tr-nums skeleton">&nbsp;</span>
+                    <span class="tr-pct skeleton">&nbsp;</span>
+                </div>`;
+            }
+            function trSkeletonGroupHtml() {
+                return `
+                <div class="tr-group">
+                    <div class="tr-group-title"><span class="skeleton" style="display:inline-block;width:110px;height:13px;">&nbsp;</span></div>
+                    ${trSkeletonRowHtml()}${trSkeletonRowHtml()}${trSkeletonRowHtml()}
+                </div>`;
+            }
+
             function renderTargetRealisasi() {
-                const rows = aggregateTargetRealisasi();
                 const el = document.getElementById('target-realisasi-body');
+                if (loadState.target === 'loading' || loadState.sppgSurvey === 'loading') {
+                    el.innerHTML = Array.from({ length: 4 }).map(trSkeletonGroupHtml).join('');
+                    return;
+                }
+                const rows = aggregateTargetRealisasi();
                 el.innerHTML = GROUP_ORDER.map(group => {
                     const items = rows.filter(r => r.group === group);
                     const rowsHtml = items.map(r => {
@@ -1041,7 +1106,7 @@
                     if (row) row.realisasi += r.total;
                 });
                 return Object.values(map)
-                    .map(r => ({ ...r, ratio: r.target > 0 ? r.realisasi / r.target : (r.realisasi > 0 ? Infinity : null) }))
+                    .map(r => ({ ...r, ratio: r.target > 0 ? r.realisasi / r.target : null }))
                     .sort((a, b) => {
                         if (a.ratio == null && b.ratio == null) return a.kecamatan.localeCompare(b.kecamatan);
                         if (a.ratio == null) return 1;
@@ -1050,9 +1115,23 @@
                     });
             }
 
+            function trKecSkeletonRowHtml() {
+                return `
+                <div class="tr-kec-row">
+                    <span class="tr-kec-name skeleton">&nbsp;</span>
+                    <div class="tr-track"><div class="skeleton-bar skeleton"></div></div>
+                    <span class="tr-nums skeleton">&nbsp;</span>
+                    <span class="tr-pct skeleton">&nbsp;</span>
+                </div>`;
+            }
+
             function renderKecamatanBreakdown() {
-                const rows = aggregateByKecamatan();
                 const el = document.getElementById('target-realisasi-kecamatan');
+                if (loadState.target === 'loading' || loadState.sppgSurvey === 'loading') {
+                    el.innerHTML = Array.from({ length: 6 }).map(trKecSkeletonRowHtml).join('');
+                    return;
+                }
+                const rows = aggregateByKecamatan();
                 if (!rows.length) { el.innerHTML = '<p class="map-note">Belum ada data.</p>'; return; }
                 el.innerHTML = rows.map(r => {
                     const cls = ratioClass(r.ratio);
@@ -1082,30 +1161,43 @@
             });
 
             function renderStats() {
-                const beroperasi = raw.korwil.filter(d => d.cat === 'beroperasi').length;
-                const belum = raw.korwil.filter(d => d.cat === 'belum_operasional').length;
-                const berhenti = raw.korwil.filter(d => d.cat === 'berhenti').length;
-                document.getElementById('stat-sppg-beroperasi').textContent = fmtN(beroperasi);
-                document.getElementById('stat-sppg-beroperasi-sub').textContent = `${fmtN(belum)} belum operasional · ${fmtN(berhenti)} berhenti`;
-                document.getElementById('stat-sppg-persiapan').textContent = fmtN(raw.persiapan.length);
+                withSkeleton(loadState.korwil === 'loading', ['stat-sppg-beroperasi', 'stat-sppg-beroperasi-sub'], () => {
+                    const beroperasi = raw.korwil.filter(d => d.cat === 'beroperasi').length;
+                    const belum = raw.korwil.filter(d => d.cat === 'belum_operasional').length;
+                    const berhenti = raw.korwil.filter(d => d.cat === 'berhenti').length;
+                    document.getElementById('stat-sppg-beroperasi').textContent = fmtN(beroperasi);
+                    document.getElementById('stat-sppg-beroperasi-sub').textContent = `${fmtN(belum)} belum operasional · ${fmtN(berhenti)} berhenti`;
+                });
 
-                const sekolahSudah = raw.sekolah.filter(d => d.status === 'Sudah').length;
-                document.getElementById('stat-sekolah').textContent = fmtN(raw.sekolah.length);
-                document.getElementById('stat-sekolah-sub').textContent = raw.sekolah.length ? `${((sekolahSudah / raw.sekolah.length) * 100).toFixed(0)}% sudah menerima MBG` : '—';
+                withSkeleton(loadState.persiapan === 'loading', ['stat-sppg-persiapan'], () => {
+                    document.getElementById('stat-sppg-persiapan').textContent = fmtN(raw.persiapan.length);
+                });
 
-                const posyanduSudah = raw.posyandu.filter(d => d.status === 'Sudah').length;
-                document.getElementById('stat-posyandu').textContent = fmtN(raw.posyandu.length);
-                document.getElementById('stat-posyandu-sub').textContent = raw.posyandu.length ? `${((posyanduSudah / raw.posyandu.length) * 100).toFixed(0)}% sudah menerima MBG` : '—';
+                withSkeleton(loadState.sekolah === 'loading', ['stat-sekolah', 'stat-sekolah-sub'], () => {
+                    const sekolahSudah = raw.sekolah.filter(d => d.status === 'Sudah').length;
+                    document.getElementById('stat-sekolah').textContent = fmtN(raw.sekolah.length);
+                    document.getElementById('stat-sekolah-sub').textContent = raw.sekolah.length ? `${((sekolahSudah / raw.sekolah.length) * 100).toFixed(0)}% sudah menerima MBG` : '—';
+                });
 
-                const totalDilayani = raw.sppgSurvey.reduce((s, d) => s + d.total, 0);
-                document.getElementById('stat-sppg-survey').textContent = fmtN(raw.sppgSurvey.length);
-                document.getElementById('stat-sppg-survey-sub').textContent = `${fmtN(totalDilayani)} orang dilayani`;
+                withSkeleton(loadState.posyandu === 'loading', ['stat-posyandu', 'stat-posyandu-sub'], () => {
+                    const posyanduSudah = raw.posyandu.filter(d => d.status === 'Sudah').length;
+                    document.getElementById('stat-posyandu').textContent = fmtN(raw.posyandu.length);
+                    document.getElementById('stat-posyandu-sub').textContent = raw.posyandu.length ? `${((posyanduSudah / raw.posyandu.length) * 100).toFixed(0)}% sudah menerima MBG` : '—';
+                });
 
-                const trRows = aggregateTargetRealisasi();
-                const totalTarget = trRows.reduce((s, r) => s + r.target, 0);
-                const totalReal = trRows.reduce((s, r) => s + r.realisasi, 0);
-                document.getElementById('stat-capaian').textContent = pctFmt(totalTarget > 0 ? totalReal / totalTarget : null);
-                document.getElementById('stat-capaian-sub').textContent = totalTarget > 0 ? `${fmtN(totalReal)} / ${fmtN(totalTarget)} orang` : 'Rata-rata Kab. Bandung';
+                withSkeleton(loadState.sppgSurvey === 'loading', ['stat-sppg-survey', 'stat-sppg-survey-sub'], () => {
+                    const totalDilayani = raw.sppgSurvey.reduce((s, d) => s + d.total, 0);
+                    document.getElementById('stat-sppg-survey').textContent = fmtN(raw.sppgSurvey.length);
+                    document.getElementById('stat-sppg-survey-sub').textContent = `${fmtN(totalDilayani)} orang dilayani`;
+                });
+
+                withSkeleton(loadState.target === 'loading' || loadState.sppgSurvey === 'loading', ['stat-capaian', 'stat-capaian-sub'], () => {
+                    const trRows = aggregateTargetRealisasi();
+                    const totalTarget = trRows.reduce((s, r) => s + r.target, 0);
+                    const totalReal = trRows.reduce((s, r) => s + r.realisasi, 0);
+                    document.getElementById('stat-capaian').textContent = pctFmt(totalTarget > 0 ? totalReal / totalTarget : null);
+                    document.getElementById('stat-capaian-sub').textContent = totalTarget > 0 ? `${fmtN(totalReal)} / ${fmtN(totalTarget)} orang` : 'Rata-rata Kab. Bandung';
+                });
             }
 
             // ---- Peta ----
@@ -1139,7 +1231,17 @@
                 });
                 const total = raw.korwil.length + raw.persiapan.length;
                 const missing = total - plotted;
-                document.getElementById('map-note').textContent = total === 0 ? 'Belum ada data.' : `${fmtN(plotted)} dari ${fmtN(total)} unit memiliki titik koordinat` + (missing > 0 ? ` · ${fmtN(missing)} belum ada koordinat` : '');
+                const stillLoading = loadState.korwil === 'loading' || loadState.persiapan === 'loading';
+                const noteEl = document.getElementById('map-note');
+                if (total === 0 && stillLoading) {
+                    noteEl.classList.add('skeleton');
+                    noteEl.textContent = 'Memuat titik koordinat...';
+                } else {
+                    noteEl.classList.remove('skeleton');
+                    noteEl.textContent = total === 0
+                        ? 'Belum ada data.'
+                        : `${fmtN(plotted)} dari ${fmtN(total)} unit memiliki titik koordinat` + (missing > 0 ? ` · ${fmtN(missing)} belum ada koordinat` : '') + (stillLoading ? ' · masih memuat sebagian data...' : '');
+                }
             }
 
             // ---- Detail Modal ----
@@ -1187,17 +1289,7 @@
             document.getElementById('detail-close').addEventListener('click', closeDetail);
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDetail(); });
 
-            async function loadAll() {
-                const tasks = [
-                    fetchJSON(API.korwil).then(j => raw.korwil = normalizeKorwilList(j.data || [])).catch(() => {}),
-                    fetchJSON(API.persiapan).then(j => raw.persiapan = normalizePersiapanList(j.data || [])).catch(() => {}),
-                    fetchJSON(API.profilKecamatan).then(j => raw.profilKecamatan = normalizeProfilKecamatanList(j.data || [])).catch(() => {}),
-                    fetchJSON(API.sekolah).then(j => raw.sekolah = normalizeSekolahList(j.data || [])).catch(() => {}),
-                    fetchJSON(API.posyandu).then(j => raw.posyandu = normalizePosyanduList(j.data || [])).catch(() => {}),
-                    fetchJSON(API.sppgSurvey).then(j => raw.sppgSurvey = normalizeSppgSurveyList(j.data || [])).catch(() => {}),
-                    fetchJSON(API.target).then(j => raw.target = normalizeTargetList((j.data && (j.data.info || j.data)) || [])).catch(() => {}),
-                ];
-                await Promise.allSettled(tasks);
+            function renderAll() {
                 enrichMap = {};
                 raw.profilKecamatan.forEach(r => { if (r.namaSppg) enrichMap[normalizeText(r.namaSppg)] = r; });
                 renderStats();
@@ -1205,6 +1297,32 @@
                 renderKecamatanBreakdown();
                 renderMapMarkers();
                 lucide.createIcons();
+            }
+
+            async function loadAll() {
+                renderAll(); // skeleton immediately, before any fetch has a chance to resolve
+                const tasks = [
+                    fetchAndTrack('korwil', API.korwil, j => raw.korwil = normalizeKorwilList(j.data || [])),
+                    fetchAndTrack('persiapan', API.persiapan, j => raw.persiapan = normalizePersiapanList(j.data || [])),
+                    fetchAndTrack('profilKecamatan', API.profilKecamatan, j => raw.profilKecamatan = normalizeProfilKecamatanList(j.data || [])),
+                    fetchAndTrack('sekolah', API.sekolah, j => raw.sekolah = normalizeSekolahList(j.data || [])),
+                    fetchAndTrack('posyandu', API.posyandu, j => raw.posyandu = normalizePosyanduList(j.data || [])),
+                    fetchAndTrack('sppgSurvey', API.sppgSurvey, j => raw.sppgSurvey = normalizeSppgSurveyList(j.data || [])),
+                    fetchAndTrack('target', API.target, j => raw.target = normalizeTargetList((j.data && (j.data.info || j.data)) || [])),
+                ];
+
+                // Setiap endpoint yang selesai langsung memicu render (progresif), tidak
+                // menunggu yang lain. korwil/persiapan/target biasanya cepat (1-2 detik);
+                // sppgSurvey/pelaporan bisa 60-90 detik.
+                tasks.forEach(p => p.then(renderAll));
+
+                const allSettled = Promise.allSettled(tasks);
+                const bootTimeout = new Promise(resolve => setTimeout(resolve, 10000));
+                await Promise.race([allSettled, bootTimeout]);
+                // Loading awal dibatasi 10 detik: apa pun yang sudah siap ditampilkan,
+                // sisanya tetap skeleton dan akan menyusul sendiri via listener di atas.
+                renderAll();
+                allSettled.then(renderAll);
             }
 
             initMap();

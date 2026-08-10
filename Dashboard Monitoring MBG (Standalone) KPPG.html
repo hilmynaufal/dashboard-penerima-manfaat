@@ -230,6 +230,41 @@ select,input{font-family:inherit;color:inherit}
 .dr-maplink{display:inline-flex;align-items:center;gap:7px;margin:18px 22px 0;font-size:13px;font-weight:600;color:var(--green-d);background:var(--green-l);padding:10px 16px;border-radius:10px;text-decoration:none;transition:.12s}
 .dr-maplink:hover{background:#d8eede}
 
+/* ---------- clickable metric ---------- */
+.metric--clickable{cursor:pointer}
+.metric--clickable:hover{background:linear-gradient(145deg,#fff 40%,var(--line-2))}
+.metric-hint{color:var(--green-d);font-weight:700}
+
+/* ---------- sppg status modal ---------- */
+.sppg-modal-scrim{position:fixed;inset:0;z-index:60;background:rgba(16,30,22,.45);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:24px;animation:fade .2s}
+.sppg-modal{width:min(760px,94vw);max-height:86vh;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;overflow:hidden;animation:pop .22s cubic-bezier(.4,0,.2,1)}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+.sppg-modal-head{position:relative;padding:20px 54px 0 22px}
+.sppg-modal-head h2{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.sppg-modal-head p{font-size:12.5px;color:var(--ink-3);margin-top:4px}
+.sppg-modal-close{position:absolute;top:14px;right:16px;background:var(--bg)}
+.sppg-tabs{display:flex;gap:8px;padding:16px 22px 0;flex:none}
+.sppg-tab{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:10px;background:var(--bg);color:var(--ink-2);border:1px solid var(--line);transition:.12s}
+.sppg-tab.active{background:var(--green-l);color:var(--green-d);border-color:var(--green)}
+.sppg-tab .cnt{font-variant-numeric:tabular-nums;opacity:.75}
+.sppg-modal-search{margin:14px 22px 0;flex:none}
+.sppg-modal-search .fld-search{background:var(--bg);border:1px solid var(--line);border-radius:10px;height:40px}
+.sppg-modal-search .fld-search:focus-within{border-color:var(--green);background:var(--card)}
+.sppg-modal-body{flex:1;overflow-y:auto;padding:6px 22px 20px;margin-top:8px}
+.sppg-item{padding:11px 2px;border-bottom:1px solid var(--line-2)}
+.sppg-item:last-child{border-bottom:none}
+.sppg-item-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sppg-item-name{font-weight:700;font-size:13px;color:var(--ink)}
+.sppg-item-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;flex:none;text-transform:uppercase;letter-spacing:.02em}
+.sppg-item-badge.ok{background:var(--green-l);color:var(--green-d)}
+.sppg-item-badge.pending{background:var(--amber-l);color:var(--amber)}
+.sppg-item-badge.unclear{background:var(--violet-l);color:var(--violet)}
+.sppg-item-sub{font-size:11.5px;color:var(--ink-3);margin-top:3px;line-height:1.5}
+.sppg-modal-note{margin:12px 22px 0;padding:10px 12px;border-radius:10px;background:var(--violet-l);color:var(--ink-2);font-size:12px;line-height:1.5}
+.sppg-candidates{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.sppg-candidate-chip{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--blue-l);color:var(--blue)}
+.sppg-empty{text-align:center;color:var(--ink-3);padding:40px 0;font-size:13px}
+
 /* ---------- responsive ---------- */
 @media(max-width:1180px){
   .metrics{grid-template-columns:repeat(3,1fr)}
@@ -277,6 +312,7 @@ select,input{font-family:inherit;color:inherit}
   "use strict";
 
   const API_URL = "https://api.bandungkab.go.id/api/data/survey-penerima-manfaat-mbg-oleh-sppg";
+  const MASTER_API_URL = "https://aplikasi.bandungkab.go.id/api/data/mbg---sppg";
   const TIMEOUT_MS = 5 * 60 * 1000; // 5 menit
 
   /* ---- fallback sample data ---- */
@@ -352,6 +388,69 @@ select,input{font-family:inherit;color:inherit}
     return out;
   }
 
+  function genMasterFallback() {
+    const rng = mulberry32(42);
+    return SPPG_LIST.map((nama, i) => {
+      const kec = pick(rng, KECAMATAN);
+      return {
+        id: 900000 + i,
+        id_sppg: "FB" + pad(i),
+        kode: "32.04.00.0000." + pad(i),
+        nama,
+        kecamatan: kec,
+        desa: kec.charAt(0) + kec.slice(1).toLowerCase(),
+        alamat: "—",
+        jenis: "SPPG Mitra",
+        status: "Beroperasi",
+        mulai_opsnal: "—",
+        nama_ka_sppg: `${pick(rng,FIRST)} ${pick(rng,LAST)}`,
+        hp_ka_sppg: "8" + ri(rng, [1000000000, 1999999999]),
+        email_ka_sppg: "—",
+        yayasan: "—",
+      };
+    });
+  }
+
+  function normalizeMaster(rec) {
+    const d = rec.detail || rec;
+    return {
+      id: rec.id,
+      id_sppg: d.id_sppg || "",
+      kode: d.kode || "—",
+      nama: d.nama || "—",
+      kecamatan: (d.kecamatan || "—").toUpperCase().trim(),
+      desa: d.desa || "—",
+      alamat: d.alamat || "—",
+      jenis: d.jenis || "—",
+      status: d.status || "—",
+      mulai_opsnal: d.mulai_opsnal || "—",
+      nama_ka_sppg: d.nama_ka_sppg || "—",
+      hp_ka_sppg: d.hp_ka_sppg || "—",
+      email_ka_sppg: d.email_ka_sppg || "—",
+      yayasan: d.yayasan || "—",
+    };
+  }
+
+  /* Normalisasi nama SPPG untuk pencocokan antar-sumber data */
+  function normName(s) { return String(s || "").trim().toUpperCase().replace(/\s+/g, " "); }
+
+  async function loadMaster() {
+    const fallback = genMasterFallback();
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+      const res = await fetch(MASTER_API_URL, { signal: ctrl.signal, headers: { Accept: "application/json" } });
+      clearTimeout(t);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const json = await res.json();
+      const arr = Array.isArray(json.data) ? json.data : [];
+      if (!arr.length) throw new Error("empty");
+      return { rows: arr.map(normalizeMaster), source: "live", total: json.total || arr.length };
+    } catch (err) {
+      return { rows: fallback, source: "fallback", total: fallback.length, error: String(err&&err.message||err) };
+    }
+  }
+
   /* Konversi "dd/mm/yyyy" → "yyyy-mm-dd" untuk sorting */
   function parseTanggal(s) {
     if (!s) return "";
@@ -418,7 +517,7 @@ select,input{font-family:inherit;color:inherit}
     }
   }
 
-  window.SPPGData = { load, shortJenis, API_URL };
+  window.SPPGData = { load, loadMaster, shortJenis, normName, API_URL, MASTER_API_URL };
 })();
 </script>
 
@@ -470,16 +569,22 @@ function SourceBadge({ source, error, onRetry }) {
   );
 }
 
-function Stat({ icon, label, value, sub, accent }) {
+function Stat({ icon, label, value, sub, accent, onClick }) {
   return (
-    <div className={"metric" + (accent ? " metric--" + accent : "")}>
+    <div
+      className={"metric" + (accent ? " metric--" + accent : "") + (onClick ? " metric--clickable" : "")}
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e => { if (e.key === "Enter") onClick(); }) : undefined}
+    >
       <div className="metric-bg-icon"><Svg d={icon} width="90" height="90" /></div>
       <div className="metric-top">
         <div className="metric-ic-wrap"><Svg d={icon} width="15" height="15" /></div>
         <span className="metric-label">{label}</span>
       </div>
       <div className="metric-num">{value}</div>
-      <div className="metric-foot">{sub}</div>
+      <div className="metric-foot">{sub}{onClick && <span className="metric-hint"> · Lihat detail</span>}</div>
     </div>
   );
 }
@@ -591,6 +696,8 @@ function StackedBars({ data, fmt }) {
 /* ============================= MAIN ============================= */
 function Dashboard() {
   const [state, setState] = useState({ status: "loading", rows: [], source: "", total: 0, meta: {} });
+  const [master, setMaster] = useState({ status: "loading", rows: [], source: "", total: 0 });
+  const [sppgModalOpen, setSppgModalOpen] = useState(false);
   const [q, setQ] = useState("");
   const [fKec, setFKec] = useState("");
   const [fDesa, setFDesa] = useState("");
@@ -610,6 +717,14 @@ function Dashboard() {
     );
   };
   useEffect(fetchData, []);
+
+  const fetchMaster = () => {
+    setMaster(m => ({ ...m, status: "loading" }));
+    window.SPPGData.loadMaster().then(r =>
+      setMaster({ status: "ready", rows: r.rows, source: r.source, total: r.total, error: r.error })
+    );
+  };
+  useEffect(fetchMaster, []);
 
   const opts = useMemo(() => {
     const rows = state.rows;
@@ -650,11 +765,49 @@ function Dashboard() {
     const laki = filtered.reduce((s,r) => s+r.laki, 0);
     const perempuan = filtered.reduce((s,r) => s+r.perempuan, 0);
     const penerima = laki + perempuan;
-    const kecCount = new Set(filtered.map(r => r.kecamatan)).size;
-    const sppgCount = new Set(filtered.map(r => r.nama_sppg)).size;
     const pctL = penerima ? Math.round(laki/penerima*100) : 0;
-    return { total, laki, perempuan, penerima, kecCount, sppgCount, pctL };
+    return { total, laki, perempuan, penerima, pctL };
   }, [filtered]);
+
+  const reportedNameSet = useMemo(
+    () => new Set(state.rows.map(r => window.SPPGData.normName(r.nama_sppg)).filter(Boolean)),
+    [state.rows]
+  );
+  const masterSudah = useMemo(
+    () => master.rows.filter(m => reportedNameSet.has(window.SPPGData.normName(m.nama))),
+    [master.rows, reportedNameSet]
+  );
+  const masterBelum = useMemo(
+    () => master.rows.filter(m => !reportedNameSet.has(window.SPPGData.normName(m.nama))),
+    [master.rows, reportedNameSet]
+  );
+
+  /* Nama SPPG yang muncul di laporan tapi tidak cocok persis dengan data induk
+     (biasanya karena pelapor tidak menuliskan angka urut SPPG) */
+  const unmatchedReports = useMemo(() => {
+    const normName = window.SPPGData.normName;
+    const masterNameSet = new Set(master.rows.map(m => normName(m.nama)));
+    const map = new Map();
+    state.rows.forEach(r => {
+      if (!r.nama_sppg || r.nama_sppg === "—") return;
+      const key = normName(r.nama_sppg);
+      if (!key || masterNameSet.has(key)) return;
+      if (!map.has(key)) map.set(key, { key, nama: r.nama_sppg, kecamatan: r.kecamatan, desa: r.desa, count: 0, penerima: 0 });
+      const e = map.get(key);
+      e.count += 1;
+      e.penerima += r.total;
+    });
+    return [...map.values()].map(e => ({
+      ...e,
+      candidates: master.rows
+        .filter(m => m.kecamatan === e.kecamatan && normName(m.nama).startsWith(e.key))
+        .map(m => m.nama),
+    })).sort((a,b) => b.count - a.count);
+  }, [state.rows, master.rows]);
+
+  /* Untuk statistik utama, "tidak cocok" digabungkan ke "sudah" — kemungkinan besar sudah
+     menginput, hanya namanya belum bisa dicocokkan otomatis ke data induk */
+  const sudahGabungan = masterSudah.length + unmatchedReports.length;
 
   const byJenis = useMemo(() => {
     const m = {};
@@ -757,7 +910,13 @@ function Dashboard() {
           <Stat icon={Icon.users} accent="green" label="Total Penerima Manfaat" value={fmtN(stats.penerima)} sub={`Laki-laki + perempuan terlapor`} />
           <Stat icon={Icon.male} accent="blue" label="Penerima Laki-laki" value={fmtN(stats.laki)} sub={`${stats.pctL}% dari total penerima`} />
           <Stat icon={Icon.female} accent="pink" label="Penerima Perempuan" value={fmtN(stats.perempuan)} sub={`${stats.penerima ? 100-stats.pctL : 0}% dari total penerima`} />
-          <Stat icon={Icon.truck} label="SPPG Aktif Melapor" value={fmtN(stats.sppgCount)} sub={`menjangkau ${fmtN(stats.kecCount)} kecamatan`} />
+          <Stat
+            icon={Icon.truck}
+            label="SPPG Telah Input"
+            value={`${fmtN(sudahGabungan)} / ${fmtN(master.rows.length)}`}
+            sub={`${fmtN(masterBelum.length)} SPPG belum menginput data`}
+            onClick={() => setSppgModalOpen(true)}
+          />
         </div>
 
         {/* Charts board */}
@@ -897,6 +1056,15 @@ function Dashboard() {
       </div>
 
       {detail && <DetailDrawer row={detail} onClose={() => setDetail(null)} />}
+      {sppgModalOpen && (
+        <SppgStatusModal
+          sudah={masterSudah}
+          belum={masterBelum}
+          unmatched={unmatchedReports}
+          totalMaster={master.rows.length}
+          onClose={() => setSppgModalOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -976,6 +1144,112 @@ function DetailDrawer({ row, onClose }) {
           </a>
         )}
       </aside>
+    </div>
+  );
+}
+
+/* Modal status input SPPG (sudah vs belum) */
+function SppgStatusModal({ sudah, belum, unmatched, totalMaster, onClose }) {
+  const [tab, setTab] = useState("belum");
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const h = e => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+
+  const sudahGabungan = useMemo(() => [
+    ...sudah.map(m => ({ ...m, kind: "master" })),
+    ...unmatched.map(m => ({ ...m, kind: "unmatched" })),
+  ], [sudah, unmatched]);
+
+  const list = tab === "belum" ? belum : sudahGabungan;
+  const qq = q.trim().toLowerCase();
+  const filtered = qq
+    ? list.filter(m => (m.nama+" "+m.kecamatan+" "+m.desa+" "+(m.yayasan||"")).toLowerCase().includes(qq))
+    : list;
+
+  return (
+    <div className="sppg-modal-scrim" onClick={onClose}>
+      <div className="sppg-modal" onClick={e => e.stopPropagation()}>
+        <div className="sppg-modal-head">
+          <button className="dr-close sppg-modal-close" onClick={onClose}><Svg d={Icon.x} width="18" height="18" /></button>
+          <h2>Status Input Data SPPG</h2>
+          <p>
+            {fmtN(sudahGabungan.length)} dari {fmtN(totalMaster)} SPPG terdaftar telah menginput laporan penerima manfaat
+            {unmatched.length > 0 && <> ({fmtN(unmatched.length)} di antaranya masih perlu verifikasi nama)</>}
+          </p>
+        </div>
+        <div className="sppg-tabs">
+          <button className={"sppg-tab" + (tab==="belum"?" active":"")} onClick={() => setTab("belum")}>
+            Belum Input <span className="cnt">({fmtN(belum.length)})</span>
+          </button>
+          <button className={"sppg-tab" + (tab==="sudah"?" active":"")} onClick={() => setTab("sudah")}>
+            Sudah Input <span className="cnt">({fmtN(sudahGabungan.length)})</span>
+          </button>
+        </div>
+        <div className="sppg-modal-search">
+          <div className="fld-search">
+            <Svg d={Icon.search} width="15" height="15" />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nama SPPG, kecamatan, desa, yayasan…" />
+            {q && <button onClick={() => setQ("")} className="fld-clear"><Svg d={Icon.x} width="13" height="13" /></button>}
+          </div>
+        </div>
+        {tab === "sudah" && unmatched.length > 0 && (
+          <p className="sppg-modal-note">
+            Entri berlabel <strong>Perlu Verifikasi</strong> muncul pada laporan yang masuk, tapi namanya tidak cocok persis dengan
+            data induk SPPG — umumnya karena pelapor tidak menuliskan angka urut SPPG saat satu desa punya lebih dari satu SPPG.
+            SPPG ini dihitung sebagai sudah menginput, tapi perlu dicek manual untuk memastikan SPPG mana yang dimaksud.
+          </p>
+        )}
+        <div className="sppg-modal-body">
+          {tab === "belum" && filtered.map(m => (
+            <div className="sppg-item" key={m.id_sppg || m.id}>
+              <div className="sppg-item-top">
+                <span className="sppg-item-name">{m.nama}</span>
+                <span className="sppg-item-badge pending">Belum</span>
+              </div>
+              <div className="sppg-item-sub">{m.kecamatan.charAt(0)+m.kecamatan.slice(1).toLowerCase()} · {m.desa} · {m.jenis}</div>
+              <div className="sppg-item-sub">
+                Ka. SPPG: {m.nama_ka_sppg}
+                {m.hp_ka_sppg && m.hp_ka_sppg !== "—" ? " · " + m.hp_ka_sppg : ""}
+                {m.yayasan && m.yayasan !== "—" ? " · " + m.yayasan : ""}
+              </div>
+            </div>
+          ))}
+          {tab === "sudah" && filtered.map(m => (
+            <div className="sppg-item" key={m.kind==="master" ? (m.id_sppg||m.id) : m.key}>
+              <div className="sppg-item-top">
+                <span className="sppg-item-name">{m.nama}</span>
+                <span className={"sppg-item-badge " + (m.kind==="master"?"ok":"unclear")}>{m.kind==="master"?"Sudah":"Perlu Verifikasi"}</span>
+              </div>
+              {m.kind === "master" ? (
+                <>
+                  <div className="sppg-item-sub">{m.kecamatan.charAt(0)+m.kecamatan.slice(1).toLowerCase()} · {m.desa} · {m.jenis}</div>
+                  <div className="sppg-item-sub">
+                    Ka. SPPG: {m.nama_ka_sppg}
+                    {m.hp_ka_sppg && m.hp_ka_sppg !== "—" ? " · " + m.hp_ka_sppg : ""}
+                    {m.yayasan && m.yayasan !== "—" ? " · " + m.yayasan : ""}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="sppg-item-sub">
+                    {m.kecamatan.charAt(0)+m.kecamatan.slice(1).toLowerCase()} · {m.desa} · {fmtN(m.count)} laporan · {fmtN(m.penerima)} penerima
+                  </div>
+                  {m.candidates.length > 0 && (
+                    <div className="sppg-candidates">
+                      <span className="sppg-item-sub" style={{marginTop:0}}>Kemungkinan:</span>
+                      {m.candidates.slice(0,6).map((c,i) => <span className="sppg-candidate-chip" key={i}>{c}</span>)}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+          {!filtered.length && <div className="sppg-empty">Tidak ada SPPG yang cocok.</div>}
+        </div>
+      </div>
     </div>
   );
 }
