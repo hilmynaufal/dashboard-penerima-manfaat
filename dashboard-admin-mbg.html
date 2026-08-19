@@ -14,6 +14,10 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<!-- Font Awesome 4 (menu API mengirim ikon berformat fa4, mis. "fa fa-certificate") -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<!-- SheetJS for Excel export (tab Menu Aplikasi) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
 <script>
     tailwind.config = {
@@ -54,6 +58,14 @@
 
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Thin custom scrollbar (Chrome/Edge/Safari + Firefox) */
+    html { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 9999px; }
+    *::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }
+    * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 
     .tnum { font-variant-numeric: tabular-nums; }
 
@@ -346,6 +358,113 @@
                     </div>
                 </div>
             </div>
+
+            <!-- ===== VIEW: MENU APLIKASI (semua sumber data Satgas MBG, generik) ===== -->
+            <div data-view="menu" class="view-panel hidden space-y-4">
+
+                <!-- Sub-view: grid menu -->
+                <div id="menu-grid-view" class="space-y-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 flex-1 min-w-[200px]">
+                            <i class="ph-bold ph-magnifying-glass text-gray-400 text-sm"></i>
+                            <input type="text" id="menu-search" placeholder="Cari menu (mis. SPPG, Posyandu, Sekolah)&hellip;" class="flex-1 bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none">
+                        </div>
+                        <p class="text-[11px] font-bold text-gray-400 shrink-0" id="menu-count-text">Memuat menu&hellip;</p>
+                    </div>
+
+                    <div id="menu-dept-chips" class="hidden hide-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+
+                    <div id="menu-loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+                    <div id="menu-groups" class="space-y-6"></div>
+
+                    <div id="menu-empty" class="hidden text-center py-14 text-gray-400">
+                        <i class="ph-duotone ph-magnifying-glass-minus text-3xl block mb-2"></i>
+                        <p class="text-xs font-semibold">Tidak ada menu yang cocok dengan pencarian.</p>
+                    </div>
+                </div>
+
+                <!-- Sub-view: data browser generik per menu -->
+                <div id="menu-detail-view" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <button id="btn-menu-back" class="shrink-0 w-9 h-9 rounded-lg border border-gray-200 hover:bg-gray-50 flex items-center justify-center text-gray-600 transition-colors mt-0.5">
+                                <i class="ph-bold ph-arrow-left"></i>
+                            </button>
+                            <div class="min-w-0">
+                                <p class="text-[10.5px] font-extrabold text-brand-600 uppercase tracking-wide" id="menu-detail-breadcrumb"></p>
+                                <h2 class="text-sm font-extrabold text-gray-900 truncate" id="menu-detail-title"></h2>
+                                <p class="text-[11px] text-gray-400 font-medium mt-0.5" id="menu-detail-desc"></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button id="btn-menu-refresh" class="w-9 h-9 rounded-lg border border-gray-200 hover:bg-gray-50 flex items-center justify-center text-gray-600 transition-colors" title="Muat ulang">
+                                <i class="ph-bold ph-arrow-clockwise" id="menu-refresh-icon"></i>
+                            </button>
+                            <button id="btn-menu-form" class="hidden px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-bold text-gray-600 flex items-center gap-1.5 transition-colors">
+                                <i class="ph-bold ph-note-pencil"></i> Formulir
+                            </button>
+                            <button id="btn-menu-export" class="px-3 py-2 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold flex items-center gap-1.5 transition-colors">
+                                <i class="ph-bold ph-download-simple"></i> Export Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="menu-detail-error" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3 text-xs font-semibold flex items-start gap-2.5">
+                        <i class="ph-bold ph-warning-circle text-base mt-0.5 shrink-0"></i>
+                        <span id="menu-detail-error-text" class="flex-1"></span>
+                        <button id="btn-menu-retry" class="shrink-0 px-3 py-1 bg-amber-800 text-white rounded-lg text-[11px] font-bold hover:bg-amber-900 transition-colors">Coba Lagi</button>
+                    </div>
+
+                    <div id="menu-detail-loading" class="hidden py-16 text-center text-gray-400">
+                        <div class="w-7 h-7 border-[3px] border-brand-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                        <p class="text-xs font-semibold">Memuat data&hellip;</p>
+                        <p class="text-[11px] text-gray-300 mt-1">Beberapa data cukup besar, mohon tunggu hingga 1-2 menit.</p>
+                    </div>
+
+                    <div id="menu-detail-content" class="hidden space-y-4">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="menu-detail-stats"></div>
+
+                        <div class="bg-white border border-gray-100 rounded-xl shadow-card overflow-hidden" id="menu-dist-panel">
+                            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+                                <p class="text-xs font-extrabold text-gray-700" id="menu-dist-title">Distribusi Teratas</p>
+                                <p class="text-[11px] font-bold text-gray-400" id="menu-dist-subtitle"></p>
+                            </div>
+                            <div class="p-4 space-y-3" id="menu-dist-body"></div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 flex-1 min-w-[200px]">
+                                <i class="ph-bold ph-magnifying-glass text-gray-400 text-sm"></i>
+                                <input type="text" id="menu-data-search" placeholder="Cari di semua kolom&hellip;" class="flex-1 bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none">
+                            </div>
+                            <div id="menu-data-filters" class="flex flex-wrap items-center gap-2"></div>
+                            <button id="btn-menu-toggle-columns" class="px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-[11px] font-bold text-gray-600 flex items-center gap-1.5 transition-colors">
+                                <i class="ph-bold ph-columns"></i> <span id="menu-toggle-columns-label">Semua Kolom</span>
+                            </button>
+                        </div>
+
+                        <div class="bg-white border border-gray-100 rounded-xl shadow-card overflow-hidden">
+                            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+                                <p class="text-xs font-extrabold text-gray-700">Data</p>
+                                <p class="text-[11px] font-bold text-gray-400 tnum" id="menu-data-meta">0 / 0 baris</p>
+                            </div>
+                            <div class="overflow-x-auto max-h-[520px] overflow-y-auto">
+                                <table class="data-table w-full text-xs" id="menu-data-table">
+                                    <thead id="menu-data-thead"></thead>
+                                    <tbody id="menu-data-tbody" class="divide-y divide-gray-100"></tbody>
+                                </table>
+                                <div id="menu-data-empty" class="hidden text-center py-10 text-gray-400 text-xs">
+                                    <i class="ph-duotone ph-tray text-2xl block mb-1.5"></i>Tidak ada data yang cocok dengan filter.
+                                </div>
+                            </div>
+                            <div class="p-3 text-center border-t border-gray-100 hidden" id="menu-loadmore-wrap">
+                                <button id="btn-menu-loadmore" class="px-4 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg text-[11px] font-bold text-gray-600 transition-colors">Muat lebih banyak</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
     </main>
 
     <!-- DETAIL MODAL -->
@@ -380,6 +499,11 @@
         tigaT: 'https://aplikasi.bandungkab.go.id/api/mbg-data-sppg-3t',
         pelaporan: 'https://api.bandungkab.go.id/api/data/pelaporan-penerima-mbg',
     };
+    // Menu Aplikasi (tab "Menu Aplikasi" — daftar & data generik semua sumber data Satgas MBG)
+    const API_MENU = 'https://api.bandungkab.go.id/api/data/menu-aplikasi-satgas-mbg-v';
+    const API_DATA_BASE = 'https://api.bandungkab.go.id/api/data/';
+    const API_FORMAT_BASE = 'https://api.bandungkab.go.id/api/form/format/';
+    const FORM_INPUT_BASE = 'https://aplikasi.bandungkab.go.id/formulir/';
 
     const JENIS_TO_TARGET = {
         'Pendidikan Anak Usia Dini': 'PAUD', 'Taman Kanak-Kanak': 'TK', 'Raudhatul Athfal': 'RA',
@@ -643,6 +767,7 @@
         { key: 'penerima', label: 'Penerima Manfaat', icon: 'ph-users-three' },
         { key: 'target', label: 'Target Realisasi', icon: 'ph-target' },
         { key: 'laporan', label: 'Laporan Harian', icon: 'ph-camera' },
+        { key: 'menu', label: 'Menu Aplikasi', icon: 'ph-list-bullets' },
     ];
     function initNav() {
         document.getElementById('nav-list').innerHTML = NAV.map(n => `
@@ -650,7 +775,7 @@
                 <i class="ph-duotone ${n.icon} text-sm"></i> ${n.label}
             </button>`).join('');
     }
-    const VIEW_LABEL = { overview: 'Overview', sppg: 'SPPG', penerima: 'Penerima Manfaat', target: 'Target Realisasi', laporan: 'Laporan Harian' };
+    const VIEW_LABEL = { overview: 'Overview', sppg: 'SPPG', penerima: 'Penerima Manfaat', target: 'Target Realisasi', laporan: 'Laporan Harian', menu: 'Menu Aplikasi' };
     function switchView(key) {
         currentView = key;
         document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('hidden', p.dataset.view !== key));
@@ -659,6 +784,7 @@
         window.scrollTo({ top: 0, behavior: 'instant' });
         renderChartsForView(key);
         if (key === 'sppg') { initSppgMap(); setTimeout(() => sppgMap && sppgMap.invalidateSize(), 50); renderMapMarkers(); }
+        if (key === 'menu' && !menuState.loaded) loadMenuList(false);
     }
 
     // ================= LOADING / SKELETON =================
@@ -871,24 +997,40 @@
         }));
         return fromKorwil.concat(fromPersiapan);
     }
+    function sppgFilteredList() {
+        const q = sppgFilter.search.toLowerCase();
+        return sppgMergedList().filter(d => {
+            if (sppgFilter.status && d.statusKey !== sppgFilter.status) return false;
+            if (sppgFilter.kecamatan && d.kecamatan !== sppgFilter.kecamatan) return false;
+            if (q && !(`${d.nama} ${d.kecamatan} ${d.sub || ''}`.toLowerCase().includes(q))) return false;
+            return true;
+        });
+    }
     function renderMapMarkers() {
         if (!sppgMap) return;
         sppgMarkerLayer.clearLayers();
         let plotted = 0;
-        sppgMergedList().forEach(d => {
+        const filtered = sppgFilteredList();
+        filtered.forEach(d => {
             if (d.lat == null || d.lon == null) return;
             plotted++;
             const meta = STATUS_META[d.statusKey] || STATUS_META.lainnya;
             L.circleMarker([d.lat, d.lon], { radius: 7, color: '#fff', weight: 2, fillColor: meta.color, fillOpacity: 0.9 })
-                .bindPopup(`<b>${escHtml(d.nama)}</b><br>${escHtml(d.kecamatan)}<br>${escHtml(d.sub || '')}<br><span style="color:${meta.color};font-weight:700">${meta.label}</span>`)
+                .bindPopup(`
+                    <div style="min-width:170px">
+                        <b>${escHtml(d.nama)}</b><br>${escHtml(d.kecamatan)}<br>${escHtml(d.sub || '')}<br>
+                        <span style="color:${meta.color};font-weight:700">${meta.label}</span>
+                        <button onclick='openSppgDetail(${JSON.stringify(d.id)})' style="display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:8px;padding:6px 8px;background:#5ab03c;color:#fff;border:none;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer">Buka Detail</button>
+                    </div>
+                `)
                 .addTo(sppgMarkerLayer);
         });
-        const total = sppgMergedList().length;
+        const total = filtered.length;
         const stillLoading = loadState.korwil === 'loading' || loadState.persiapan === 'loading';
         const noteEl = document.getElementById('sppg-map-note');
         if (total === 0 && stillLoading) { noteEl.classList.add('skeleton'); noteEl.textContent = 'Memuat titik koordinat…'; return; }
         noteEl.classList.remove('skeleton');
-        noteEl.textContent = total === 0 ? 'Belum ada data.' : `${fmtN(plotted)} dari ${fmtN(total)} unit memiliki titik koordinat` + (stillLoading ? ' · masih memuat sebagian data…' : '');
+        noteEl.textContent = total === 0 ? 'Tidak ada data yang cocok dengan filter.' : `${fmtN(plotted)} dari ${fmtN(total)} unit (sesuai filter) memiliki titik koordinat` + (stillLoading ? ' · masih memuat sebagian data…' : '');
     }
     function populateKecamatanFilter(selectId, allRows, kecField) {
         const sel = document.getElementById(selectId);
@@ -1353,6 +1495,434 @@
         }).join('');
     }
 
+    // ================= MENU APLIKASI (browser data generik semua sumber Satgas MBG) =================
+    const menuState = { items: [], loaded: false, loading: false, selectedDept: null };
+    let menuDetail = null; // { item, slug, records, columns, fieldMeta, filters:{}, search:'', showAllColumns:false, page }
+    const MENU_CACHE_TTL = 5 * 60 * 1000;
+    const MENU_DEFAULT_COLS = 6;
+
+    function menuReadCache(key) {
+        try { const r = sessionStorage.getItem(key); return r ? JSON.parse(r) : null; } catch (e) { return null; }
+    }
+    function menuWriteCache(key, payload) {
+        try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), payload })); } catch (e) { /* quota / private mode */ }
+    }
+    async function menuCachedFetch(key, url, force) {
+        if (!force) {
+            const c = menuReadCache(key);
+            if (c && (Date.now() - c.t) < MENU_CACHE_TTL) return c.payload;
+        }
+        const payload = await fetchJSON(url);
+        menuWriteCache(key, payload);
+        return payload;
+    }
+
+    function slugifyLabel(text) { return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
+    function prettifyKey(key) { return String(key || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); }
+    function fmtDateGeneric(rawVal) {
+        const d = new Date(String(rawVal).replace(' ', 'T'));
+        if (isNaN(d.getTime())) return escHtml(rawVal);
+        try { return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return escHtml(rawVal); }
+    }
+    function parseLatLonGeneric(rawVal) {
+        const s = String(rawVal || '');
+        let m = s.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+        if (m) return [parseFloat(m[1]), parseFloat(m[2])];
+        const latM = s.match(/lat\s*:?\s*(-?\d{1,3}\.\d+)/i);
+        const lonM = s.match(/lon\s*:?\s*(-?\d{1,3}\.\d+)/i);
+        if (latM && lonM) return [parseFloat(latM[1]), parseFloat(lonM[1])];
+        return null;
+    }
+    const MENU_TYPE_ALIASES = { dropdown: 'dropdown', select: 'dropdown', radio: 'dropdown', checkbox: 'multiselect', text: 'text', textarea: 'textarea', number: 'number', date: 'date', map: 'map', image: 'image', file: 'file' };
+    function normalizeQType(t) { return MENU_TYPE_ALIASES[String(t || '').toLowerCase()] || 'text'; }
+    function inferMenuType(value) {
+        if (value === null || value === undefined || value === '') return 'text';
+        const s = String(value).trim();
+        if (typeof value === 'number' || /^-?\d+(\.\d+)?$/.test(s)) return 'number';
+        if (/^-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+$/.test(s) || /lat\s*:/i.test(s) || /lon\s*:/i.test(s)) return 'map';
+        if (/\.(jpe?g|png|gif|webp)(\?|$)/i.test(s) || /\/(uploads|storage)\//i.test(s)) return 'image';
+        if (/^https?:\/\//i.test(s)) return 'url';
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return 'date';
+        if (s.length > 120) return 'textarea';
+        return 'text';
+    }
+    function menuFieldValueHtml(value, type) {
+        if (value === null || value === undefined || value === '') return `<span class="text-gray-300">&mdash;</span>`;
+        switch (type) {
+            case 'number': return `<span class="font-bold tnum">${fmtN(toNum(value))}</span>`;
+            case 'date': return fmtDateGeneric(value);
+            case 'dropdown': return `<span class="inline-flex items-center text-[10.5px] font-bold rounded-full px-2 py-0.5 bg-brand-50 text-brand-700">${escHtml(value)}</span>`;
+            case 'multiselect': return `<span class="inline-flex items-center text-[10.5px] font-bold rounded-full px-2 py-0.5 bg-violet-50 text-violet-700">${escHtml(value)}</span>`;
+            case 'map': {
+                const coords = parseLatLonGeneric(value);
+                if (!coords) return escHtml(value);
+                return `<a href="https://www.google.com/maps?q=${coords[0]},${coords[1]}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-brand-600 hover:text-brand-700 font-bold"><i class="ph-bold ph-map-pin"></i>Peta</a>`;
+            }
+            case 'image': {
+                const src = escHtml(value);
+                return `<a href="${src}" target="_blank" rel="noopener"><img src="${src}" loading="lazy" class="w-10 h-10 object-cover rounded-lg border border-gray-200" onerror="this.style.visibility='hidden'"></a>`;
+            }
+            case 'url': return `<a href="${escHtml(value)}" target="_blank" rel="noopener" class="text-brand-600 hover:text-brand-700 font-bold inline-flex items-center gap-1"><i class="ph-bold ph-arrow-square-out"></i>Buka</a>`;
+            case 'file': return `<a href="${escHtml(value)}" target="_blank" rel="noopener" class="text-brand-600 hover:text-brand-700 font-bold inline-flex items-center gap-1"><i class="ph-bold ph-file-arrow-down"></i>Unduh</a>`;
+            case 'textarea': return `<span class="whitespace-pre-wrap">${escHtml(value)}</span>`;
+            default: return escHtml(value);
+        }
+    }
+
+    function buildMenuFieldMeta(formatResponse) {
+        const meta = {};
+        const list = (formatResponse && formatResponse.data) || [];
+        list.forEach((q, idx) => {
+            const key = slugifyLabel(q.question_text);
+            if (!key) return;
+            meta[key] = { key, label: q.question_text, type: normalizeQType(q.question_type), order: idx };
+        });
+        return meta;
+    }
+    function normalizeMenuRecord(rawRecord, fieldMeta) {
+        const d = rawRecord.detail || rawRecord;
+        const fields = Object.keys(d).map(key => {
+            const m = fieldMeta[key];
+            const type = m ? m.type : inferMenuType(d[key]);
+            return { key, label: m ? m.label : prettifyKey(key), rawValue: d[key], type, order: m ? m.order : 9999 };
+        }).sort((a, b) => a.order - b.order);
+        return { id: rawRecord.id, createdAt: rawRecord.created_at, updatedAt: rawRecord.updated_at, fields };
+    }
+    function resolveMenuColumns(records, fieldMeta) {
+        const metaKeys = Object.keys(fieldMeta);
+        let cols;
+        if (metaKeys.length) {
+            cols = metaKeys.slice().sort((a, b) => fieldMeta[a].order - fieldMeta[b].order).map(k => ({ key: k, label: fieldMeta[k].label, type: fieldMeta[k].type }));
+        } else {
+            const seen = {}; cols = [];
+            records.forEach(r => r.fields.forEach(f => { if (!seen[f.key]) { seen[f.key] = true; cols.push({ key: f.key, label: f.label, type: f.type }); } }));
+        }
+        const colKeys = {}; cols.forEach(c => colKeys[c.key] = true);
+        records.forEach(r => r.fields.forEach(f => { if (!colKeys[f.key]) { colKeys[f.key] = true; cols.push({ key: f.key, label: f.label, type: f.type }); } }));
+        return cols;
+    }
+
+    function isMenuWebview(item) { return /^https?:\/\//i.test((item.detail && item.detail.slug) || ''); }
+    function groupMenuByParent(items) {
+        const order = []; const groups = {};
+        items.forEach(item => {
+            const p = (item.detail && item.detail.parent_menu) || 'Lainnya';
+            if (!groups[p]) { groups[p] = []; order.push(p); }
+            groups[p].push(item);
+        });
+        return order.map(p => ({ name: p, items: groups[p] }));
+    }
+
+    function menuCardHtml(item) {
+        const d = item.detail || {};
+        const bg = d.warna_background || '#151a23';
+        const fg = d.warna_teks || '#ffffff';
+        const webview = isMenuWebview(item);
+        const iconHtml = /^fa\b/i.test(d.ikon || '') ? `<i class="${escHtml(d.ikon)}"></i>` : `<i class="ph-duotone ph-squares-four"></i>`;
+        return `
+        <button type="button" data-menu-id="${item.id}" class="menu-card text-left w-full bg-white border border-gray-100 rounded-xl shadow-card hover:shadow-card-hover transition-shadow p-4 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+                <span class="w-10 h-10 rounded-lg flex items-center justify-center text-base shrink-0" style="background:${escHtml(bg)};color:${escHtml(fg)}">${iconHtml}</span>
+                ${webview
+                    ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold rounded-full px-2 py-0.5 bg-emerald-50 text-emerald-700 shrink-0"><i class="ph-bold ph-arrow-square-out"></i>Tautan</span>`
+                    : `<span class="inline-flex items-center gap-1 text-[10px] font-bold rounded-full px-2 py-0.5 bg-gray-100 text-gray-500 shrink-0"><i class="ph-bold ph-table"></i>Data</span>`}
+            </div>
+            <div class="min-w-0">
+                <h3 class="text-xs font-extrabold text-gray-900 truncate" title="${escHtml(d.menu)}">${escHtml(d.menu)}</h3>
+                <p class="text-[11px] text-gray-400 font-medium mt-1 line-clamp-2">${escHtml(d.deskripsi || '')}</p>
+            </div>
+        </button>`;
+    }
+    function deptChipHtml(idxAttr, label, count, active) {
+        return `<button type="button" data-chip-idx="${idxAttr}" class="chip-toggle shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-colors ${active ? 'active border-transparent' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}">${escHtml(label)}<span class="opacity-60">${count}</span></button>`;
+    }
+    function renderMenuGroups(groups) {
+        document.getElementById('menu-groups').innerHTML = groups.map((g, gi) => `
+            <div class="menu-group" data-group-idx="${gi}">
+                <div class="flex items-center gap-2 mb-3">
+                    <h3 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wide">${escHtml(g.name)}</h3>
+                    <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-brand-50 text-brand-700 text-[10px] font-extrabold">${g.items.length}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    ${g.items.map(menuCardHtml).join('')}
+                </div>
+            </div>`).join('');
+    }
+    function applyMenuFilter() {
+        const q = (document.getElementById('menu-search').value || '').trim().toLowerCase();
+        let anyVisible = false;
+        document.querySelectorAll('#menu-groups .menu-group').forEach(groupEl => {
+            const gi = Number(groupEl.dataset.groupIdx);
+            const deptMatch = menuState.selectedDept === null || menuState.selectedDept === gi;
+            let groupHasMatch = false;
+            groupEl.querySelectorAll('.menu-card').forEach(card => {
+                const id = Number(card.dataset.menuId);
+                const item = menuState.items.find(m => m.id === id);
+                const d = item ? item.detail : {};
+                const hay = `${d.menu || ''} ${d.deskripsi || ''}`.toLowerCase();
+                const match = deptMatch && (!q || hay.indexOf(q) !== -1);
+                card.classList.toggle('hidden', !match);
+                if (match) groupHasMatch = true;
+            });
+            groupEl.classList.toggle('hidden', !groupHasMatch);
+            if (groupHasMatch) anyVisible = true;
+        });
+        document.getElementById('menu-empty').classList.toggle('hidden', anyVisible || !q);
+    }
+    function renderMenuChipsAndGroups() {
+        const groups = groupMenuByParent(menuState.items);
+        const chipsEl = document.getElementById('menu-dept-chips');
+        const totalCount = groups.reduce((s, g) => s + g.items.length, 0);
+        chipsEl.innerHTML = deptChipHtml('all', 'Semua', totalCount, menuState.selectedDept === null) +
+            groups.map((g, i) => deptChipHtml(i, g.name, g.items.length, menuState.selectedDept === i)).join('');
+        chipsEl.classList.toggle('hidden', groups.length === 0);
+        renderMenuGroups(groups);
+        applyMenuFilter();
+    }
+    async function loadMenuList(force) {
+        if (menuState.loading) return;
+        menuState.loading = true;
+        document.getElementById('menu-loading').innerHTML = Array.from({ length: 8 }).map(() => `<div class="h-28 rounded-xl skeleton"></div>`).join('');
+        document.getElementById('menu-loading').classList.remove('hidden');
+        document.getElementById('menu-groups').innerHTML = '';
+        try {
+            const resp = await menuCachedFetch('admin_menu_cache:list', API_MENU, force);
+            menuState.items = (resp && resp.data) || [];
+            menuState.loaded = true;
+            document.getElementById('menu-count-text').textContent = `${fmtN(menuState.items.length)} menu tersedia dari aplikasi Satgas MBG`;
+            renderMenuChipsAndGroups();
+        } catch (e) {
+            document.getElementById('menu-count-text').textContent = 'Gagal memuat menu: ' + (e && e.message ? e.message : 'kesalahan tidak diketahui');
+        } finally {
+            menuState.loading = false;
+            document.getElementById('menu-loading').classList.add('hidden');
+        }
+    }
+
+    function openMenuItem(item) {
+        const d = item.detail || {};
+        if (isMenuWebview(item)) { window.open(d.slug, '_blank', 'noopener'); return; }
+        document.getElementById('menu-grid-view').classList.add('hidden');
+        document.getElementById('menu-detail-view').classList.remove('hidden');
+        document.getElementById('menu-detail-breadcrumb').textContent = d.parent_menu || '';
+        document.getElementById('menu-detail-title').textContent = d.menu || '';
+        document.getElementById('menu-detail-desc').textContent = d.deskripsi || '';
+        document.getElementById('btn-menu-form').classList.toggle('hidden', !d.slug);
+        menuDetail = { item, slug: d.slug, records: [], columns: [], fieldMeta: {}, filters: {}, search: '', showAllColumns: false, page: PAGE_SIZE };
+        loadMenuSlugData(false);
+    }
+    function closeMenuDetail() {
+        document.getElementById('menu-detail-view').classList.add('hidden');
+        document.getElementById('menu-grid-view').classList.remove('hidden');
+        menuDetail = null;
+    }
+    async function loadMenuSlugData(force) {
+        if (!menuDetail) return;
+        const slug = menuDetail.slug;
+        document.getElementById('menu-detail-error').classList.add('hidden');
+        document.getElementById('menu-detail-content').classList.add('hidden');
+        document.getElementById('menu-detail-loading').classList.remove('hidden');
+        try {
+            const [dataResp, formatResp] = await Promise.all([
+                menuCachedFetch('admin_menu_cache:data:' + slug, API_DATA_BASE + encodeURIComponent(slug), force),
+                menuCachedFetch('admin_menu_cache:format:' + slug, API_FORMAT_BASE + encodeURIComponent(slug), force).catch(() => null),
+            ]);
+            const fieldMeta = formatResp ? buildMenuFieldMeta(formatResp) : {};
+            const rawRecords = (dataResp && dataResp.data) || [];
+            menuDetail.records = rawRecords.map(r => normalizeMenuRecord(r, fieldMeta));
+            menuDetail.columns = resolveMenuColumns(menuDetail.records, fieldMeta);
+            menuDetail.fieldMeta = fieldMeta;
+            menuDetail.filters = {};
+            menuDetail.search = '';
+            menuDetail.page = PAGE_SIZE;
+            document.getElementById('menu-data-search').value = '';
+            document.getElementById('menu-detail-loading').classList.add('hidden');
+            document.getElementById('menu-detail-content').classList.remove('hidden');
+            renderMenuDetailStats();
+            renderMenuDistribution();
+            renderMenuDataFilters();
+            renderMenuDataTable();
+        } catch (e) {
+            document.getElementById('menu-detail-loading').classList.add('hidden');
+            document.getElementById('menu-detail-error-text').textContent = `Gagal memuat data "${slug}": ${e && e.message ? e.message : 'kesalahan tidak diketahui'}.`;
+            document.getElementById('menu-detail-error').classList.remove('hidden');
+        }
+    }
+    function renderMenuDetailStats() {
+        const records = menuDetail.records;
+        const updatedDates = records.map(r => r.updatedAt).filter(Boolean).sort();
+        const latest = updatedDates.length ? updatedDates[updatedDates.length - 1] : null;
+        const stats = [
+            { label: 'Total Data', value: fmtN(records.length), icon: 'ph-database', color: 'text-brand-600', bg: 'bg-brand-50' },
+            { label: 'Total Kolom', value: fmtN(menuDetail.columns.length), icon: 'ph-columns', color: 'text-blue-600', bg: 'bg-blue-50' },
+            { label: 'Pembaruan Terakhir', value: latest ? fmtDateGeneric(latest) : '—', icon: 'ph-clock-clockwise', color: 'text-violet-600', bg: 'bg-violet-50' },
+            { label: 'Kolom Dropdown', value: fmtN(menuDetail.columns.filter(c => c.type === 'dropdown').length), icon: 'ph-funnel', color: 'text-orange-600', bg: 'bg-orange-50' },
+        ];
+        document.getElementById('menu-detail-stats').innerHTML = stats.map(s => `
+            <div class="bg-white border border-gray-100 rounded-xl p-4 shadow-card">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="w-7 h-7 rounded-lg ${s.bg} ${s.color} flex items-center justify-center"><i class="ph-duotone ${s.icon} text-sm"></i></span>
+                    <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wide">${s.label}</p>
+                </div>
+                <div class="text-lg font-extrabold text-gray-900 tnum">${s.value}</div>
+            </div>`).join('');
+    }
+    function renderMenuDistribution() {
+        const panel = document.getElementById('menu-dist-panel');
+        const dropdownCol = menuDetail.columns.find(c => c.type === 'dropdown');
+        if (!dropdownCol) { panel.classList.add('hidden'); return; }
+        panel.classList.remove('hidden');
+        const counts = {};
+        menuDetail.records.forEach(r => {
+            const f = r.fields.find(x => x.key === dropdownCol.key);
+            const v = f && f.rawValue;
+            if (v === null || v === undefined || v === '') return;
+            counts[v] = (counts[v] || 0) + 1;
+        });
+        const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const max = entries.length ? entries[0][1] : 0;
+        document.getElementById('menu-dist-title').textContent = `Distribusi Teratas — ${dropdownCol.label}`;
+        document.getElementById('menu-dist-subtitle').textContent = `${fmtN(menuDetail.records.length)} data`;
+        document.getElementById('menu-dist-body').innerHTML = entries.length ? entries.map(([label, count]) => `
+            <div>
+                <div class="flex items-center justify-between mb-1 gap-2">
+                    <span class="text-xs font-bold text-gray-700 truncate">${escHtml(label)}</span>
+                    <span class="text-xs font-bold text-gray-500 tnum shrink-0">${fmtN(count)}</span>
+                </div>
+                <div class="prog-track"><div class="prog-fill" style="width:${max ? (count / max * 100) : 0}%;background:#5ab03c"></div></div>
+            </div>`).join('') : `<p class="text-xs text-gray-400 font-medium">Tidak ada data.</p>`;
+    }
+    function renderMenuDataFilters() {
+        const filterable = menuDetail.columns.filter(c => c.type === 'dropdown').slice(0, 3);
+        const container = document.getElementById('menu-data-filters');
+        container.innerHTML = filterable.map(col => {
+            const values = new Set();
+            menuDetail.records.forEach(r => { const f = r.fields.find(x => x.key === col.key); if (f && f.rawValue !== null && f.rawValue !== undefined && f.rawValue !== '') values.add(f.rawValue); });
+            if (values.size > 40) return '';
+            const opts = Array.from(values).sort();
+            return `<select data-filter-key="${escHtml(col.key)}" class="menu-filter-select bg-white px-2.5 py-2 rounded-lg border border-gray-200 text-[11px] font-bold text-gray-700 focus:outline-none">
+                <option value="">${escHtml(col.label)}: Semua</option>
+                ${opts.map(o => `<option value="${escHtml(o)}">${escHtml(o)}</option>`).join('')}
+            </select>`;
+        }).join('');
+        container.querySelectorAll('.menu-filter-select').forEach(sel => {
+            sel.addEventListener('change', () => {
+                const key = sel.dataset.filterKey;
+                if (sel.value) menuDetail.filters[key] = sel.value; else delete menuDetail.filters[key];
+                menuDetail.page = PAGE_SIZE;
+                renderMenuDataTable();
+            });
+        });
+    }
+    function applyMenuDataFilters() {
+        const q = menuDetail.search.toLowerCase();
+        return menuDetail.records.filter(r => {
+            for (const key in menuDetail.filters) {
+                const f = r.fields.find(x => x.key === key);
+                if (!f || String(f.rawValue) !== menuDetail.filters[key]) return false;
+            }
+            if (q) {
+                const hay = r.fields.map(f => String(f.rawValue === null || f.rawValue === undefined ? '' : f.rawValue)).join(' ').toLowerCase();
+                if (hay.indexOf(q) === -1) return false;
+            }
+            return true;
+        });
+    }
+    function visibleMenuColumns() {
+        if (!menuDetail) return [];
+        return menuDetail.showAllColumns ? menuDetail.columns : menuDetail.columns.slice(0, MENU_DEFAULT_COLS);
+    }
+    function renderMenuDataTable() {
+        const rows = applyMenuDataFilters();
+        const cols = visibleMenuColumns();
+        document.getElementById('menu-toggle-columns-label').textContent = menuDetail.showAllColumns ? 'Kolom Ringkas' : 'Semua Kolom';
+        document.getElementById('menu-data-thead').innerHTML = `<tr class="bg-surface-100 border-b border-gray-100 text-left">
+            ${cols.map(c => `<th class="px-3 py-2.5 font-bold text-gray-500 uppercase tracking-wide">${escHtml(c.label)}</th>`).join('')}
+        </tr>`;
+        const visible = rows.slice(0, menuDetail.page);
+        document.getElementById('menu-data-meta').textContent = `${fmtN(Math.min(rows.length, menuDetail.page))} / ${fmtN(rows.length)} baris`;
+        document.getElementById('menu-loadmore-wrap').classList.toggle('hidden', rows.length <= menuDetail.page);
+        const tbody = document.getElementById('menu-data-tbody');
+        const emptyEl = document.getElementById('menu-data-empty');
+        if (!visible.length) { tbody.innerHTML = ''; emptyEl.classList.remove('hidden'); return; }
+        emptyEl.classList.add('hidden');
+        tbody.innerHTML = visible.map(r => `
+            <tr class="hover:bg-brand-50/30 transition-colors cursor-pointer" data-record-id="${r.id}">
+                ${cols.map(c => {
+                    const f = r.fields.find(x => x.key === c.key);
+                    return `<td class="px-3 py-2 max-w-[240px] truncate">${f ? menuFieldValueHtml(f.rawValue, f.type) : '<span class="text-gray-300">&mdash;</span>'}</td>`;
+                }).join('')}
+            </tr>`).join('');
+    }
+    function openMenuRecordDetail(id) {
+        const r = menuDetail.records.find(x => x.id === id);
+        if (!r) return;
+        document.getElementById('modal-title').textContent = (menuDetail.item.detail && menuDetail.item.detail.menu) || 'Detail Data';
+        document.getElementById('modal-body').innerHTML = r.fields.map(f => `
+            <div class="pb-2.5 border-b border-gray-100 last:border-0">
+                <p class="text-[10px] font-bold uppercase text-gray-400">${escHtml(f.label)}</p>
+                <p class="font-semibold text-gray-800 text-xs mt-0.5 break-words">${menuFieldValueHtml(f.rawValue, f.type)}</p>
+            </div>`).join('');
+        document.getElementById('detail-modal').classList.remove('hidden');
+    }
+    function exportMenuData() {
+        if (!menuDetail || !menuDetail.records.length) return;
+        const rows = applyMenuDataFilters();
+        const cols = menuDetail.columns;
+        const aoa = [cols.map(c => c.label)];
+        rows.forEach(r => aoa.push(cols.map(c => {
+            const f = r.fields.find(x => x.key === c.key);
+            return f && f.rawValue !== null && f.rawValue !== undefined ? String(f.rawValue) : '';
+        })));
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!cols'] = cols.map(() => ({ wch: 22 }));
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Data');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `Menu_${menuDetail.slug}_${dateStr}.xlsx`);
+    }
+
+    function initMenuView() {
+        document.getElementById('menu-search').addEventListener('input', debounce(() => applyMenuFilter(), 150));
+        document.getElementById('menu-dept-chips').addEventListener('click', e => {
+            const chip = e.target.closest('[data-chip-idx]');
+            if (!chip) return;
+            const idxAttr = chip.dataset.chipIdx;
+            const newSelected = idxAttr === 'all' ? null : Number(idxAttr);
+            menuState.selectedDept = menuState.selectedDept === newSelected ? null : newSelected;
+            document.querySelectorAll('#menu-dept-chips [data-chip-idx]').forEach(c => {
+                const cIdx = c.dataset.chipIdx;
+                const cSelected = cIdx === 'all' ? null : Number(cIdx);
+                const active = cSelected === menuState.selectedDept;
+                c.classList.toggle('active', active);
+                c.classList.toggle('border-transparent', active);
+                c.classList.toggle('bg-white', !active);
+                c.classList.toggle('border-gray-200', !active);
+                c.classList.toggle('text-gray-600', !active);
+            });
+            applyMenuFilter();
+        });
+        document.getElementById('menu-groups').addEventListener('click', e => {
+            const card = e.target.closest('.menu-card');
+            if (!card) return;
+            const item = menuState.items.find(m => m.id === Number(card.dataset.menuId));
+            if (item) openMenuItem(item);
+        });
+        document.getElementById('btn-menu-back').addEventListener('click', closeMenuDetail);
+        document.getElementById('btn-menu-refresh').addEventListener('click', () => loadMenuSlugData(true));
+        document.getElementById('btn-menu-retry').addEventListener('click', () => loadMenuSlugData(true));
+        document.getElementById('btn-menu-form').addEventListener('click', () => { if (menuDetail && menuDetail.slug) window.open(FORM_INPUT_BASE + encodeURIComponent(menuDetail.slug), '_blank', 'noopener'); });
+        document.getElementById('btn-menu-export').addEventListener('click', exportMenuData);
+        document.getElementById('menu-data-search').addEventListener('input', debounce(e => { menuDetail.search = e.target.value; menuDetail.page = PAGE_SIZE; renderMenuDataTable(); }, 200));
+        document.getElementById('btn-menu-toggle-columns').addEventListener('click', () => { menuDetail.showAllColumns = !menuDetail.showAllColumns; renderMenuDataTable(); });
+        document.getElementById('btn-menu-loadmore').addEventListener('click', () => { menuDetail.page += PAGE_SIZE; renderMenuDataTable(); });
+        document.getElementById('menu-data-tbody').addEventListener('click', e => {
+            const tr = e.target.closest('tr[data-record-id]');
+            if (!tr) return;
+            openMenuRecordDetail(Number(tr.dataset.recordId));
+        });
+    }
+
     // ================= CHART LIFECYCLE (per gotcha §2) =================
     function renderChartsForView(key) {
         if (key === 'overview') renderChartKecamatan();
@@ -1447,12 +2017,12 @@
     function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
     function initFilters() {
-        document.getElementById('sppg-search').addEventListener('input', debounce(e => { sppgFilter.search = e.target.value; pageState.sppg = PAGE_SIZE; renderSppgTable(); }, 200));
-        document.getElementById('sppg-filter-kecamatan').addEventListener('change', e => { sppgFilter.kecamatan = e.target.value; pageState.sppg = PAGE_SIZE; renderSppgTable(); });
+        document.getElementById('sppg-search').addEventListener('input', debounce(e => { sppgFilter.search = e.target.value; pageState.sppg = PAGE_SIZE; renderSppgTable(); renderMapMarkers(); }, 200));
+        document.getElementById('sppg-filter-kecamatan').addEventListener('change', e => { sppgFilter.kecamatan = e.target.value; pageState.sppg = PAGE_SIZE; renderSppgTable(); renderMapMarkers(); });
         document.querySelectorAll('#sppg-status-filter .seg-btn').forEach(btn => btn.addEventListener('click', () => {
             document.querySelectorAll('#sppg-status-filter .seg-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            sppgFilter.status = btn.dataset.status; pageState.sppg = PAGE_SIZE; renderSppgTable();
+            sppgFilter.status = btn.dataset.status; pageState.sppg = PAGE_SIZE; renderSppgTable(); renderMapMarkers();
         }));
 
         document.getElementById('pm-search').addEventListener('input', debounce(e => { pmFilter.search = e.target.value; pageState.pm = PAGE_SIZE; renderPmTable(); }, 200));
@@ -1486,6 +2056,7 @@
         initNav();
         initKpiGrid();
         initFilters();
+        initMenuView();
         switchView('overview');
         loadAll();
     });
